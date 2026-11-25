@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 from matplotlib.colors import BoundaryNorm, ListedColormap
+from matplotlib.patches import Patch
 
 # Shared visual constants (Okabe-Ito inspired, colorblind-friendly palette)
 SPECIES_NAMES = ("setosa", "versicolor", "virginica")
@@ -14,6 +15,9 @@ REGION_COLORS = ("#CFE2F7", "#F8DEC5", "#CBE9E1")
 POINT_COLORS = ("#1E64C8", "#C85A17", "#0F8B6D")
 POINT_MARKERS = ("o", "s", "^")
 BOUNDARY_INK = "#2B2D42"
+PLANE_COLOR = "#6C757D"
+VIEW_3D_ELEV = 20
+VIEW_3D_AZIM = -58
 
 _REGION_CMAP = ListedColormap(REGION_COLORS)
 _REGION_NORM = BoundaryNorm([-0.5, 0.5, 1.5, 2.5], _REGION_CMAP.N)
@@ -152,11 +156,143 @@ def plot_probabilities(axes, xx, yy, probabilities, class_names):
     return axes_list
 
 
+def _validate_binary_3d(model, X, y) -> tuple[np.ndarray, np.ndarray, int]:
+    """Validate 3D binary inputs and locate the virginica (class 2) probability column."""
+    X_arr = np.asarray(X, dtype=float)
+    y_arr = np.asarray(y, dtype=int)
+    if X_arr.ndim != 2 or X_arr.shape[1] != 3:
+        raise ValueError(f"X must have shape (N, 3), got {X_arr.shape}.")
+    if y_arr.shape != (X_arr.shape[0],):
+        raise ValueError(f"y shape {y_arr.shape} must match number of samples ({X_arr.shape[0]},).")
+    classes = np.asarray(model.classes_)
+    if len(classes) != 2:
+        raise ValueError(f"Expected a binary classifier, got classes_={classes}.")
+    matches = np.where(classes == 2)[0]
+    virginica_idx = int(matches[0]) if len(matches) else 1
+    return X_arr, y_arr, virginica_idx
+
+
+def _compute_3d_bounds(X_arr: np.ndarray) -> tuple[tuple[float, float], tuple[float, float], tuple[float, float]]:
+    """Return consistent padded 3D axis bounds for (x2, x3, x4) in centimeters."""
+    pads = (0.12, 0.25, 0.14)
+    mins = X_arr.min(axis=0)
+    maxs = X_arr.max(axis=0)
+    return tuple((float(lo - pad), float(hi + pad)) for lo, hi, pad in zip(mins, maxs, pads))
+
+
+def _build_clipped_plane_grid(
+    model,
+    bounds: tuple[tuple[float, float], tuple[float, float], tuple[float, float]],
+    n_u: int = 25,
+    n_v: int = 25,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Compute a smooth parametric mesh for w2*x2 + w3*x3 + w4*x4 + b = 0 clipped to bounds."""
+    w2, w3, w4 = np.asarray(model.coef_[0], dtype=float)
+    b = float(model.intercept_[0])
+    if abs(w4) < 1e-12:
+        raise ValueError("Decision plane is nearly vertical in x4 (|w4| < 1e-12).")
+
+    (x2_lo, x2_hi), (x3_lo, x3_hi), (x4_lo, x4_hi) = bounds
+    x2_vals = np.linspace(x2_lo, x2_hi, n_u)
+    x2_grid = np.empty((n_u, n_v), dtype=float)
+    x3_grid = np.empty((n_u, n_v), dtype=float)
+    x4_grid = np.empty((n_u, n_v), dtype=float)
+
+    for i, x2_val in enumerate(x2_vals):
+        if abs(w3) > 1e-12:
+            x3_a = -(w2 * x2_val + w4 * x4_lo + b) / w3
+            x3_b = -(w2 * x2_val + w4 * x4_hi + b) / w3
+            seg_lo = max(x3_lo, min(x3_a, x3_b))
+            seg_hi = min(x3_hi, max(x3_a, x3_b))
+        else:
+            seg_lo, seg_hi = x3_lo, x3_hi
+
+        if seg_lo > seg_hi:
+            x2_grid[i, :] = np.nan
+            x3_grid[i, :] = np.nan
+            x4_grid[i, :] = np.nan
+        else:
+            x3_row = np.linspace(seg_lo, seg_hi, n_v)
+            x2_grid[i, :] = x2_val
+            x3_grid[i, :] = x3_row
+            x4_grid[i, :] = -(w2 * x2_val + w3 * x3_row + b) / w4
+
+    return x2_grid, x3_grid, x4_grid
+
+
+def _style_3d_axes(
+    ax,
+    bounds: tuple[tuple[float, float], tuple[float, float], tuple[float, float]],
+    title: str,
+) -> None:
+    """Apply consistent 3D axis limits, units, camera angle, and pane styling."""
+    (x2_lo, x2_hi), (x3_lo, x3_hi), (x4_lo, x4_hi) = bounds
+    ax.set_xlim(x2_lo, x2_hi)
+    ax.set_ylim(x3_lo, x3_hi)
+    ax.set_zlim(x4_lo, x4_hi)
+    ax.set_xlabel("Sepal width $x_2$ (cm)", labelpad=8)
+    ax.set_ylabel("Petal length $x_3$ (cm)", labelpad=8)
+    ax.set_zlabel("Petal width $x_4$ (cm)", labelpad=8)
+    ax.set_title(title, pad=10)
+    ax.view_init(elev=VIEW_3D_ELEV, azim=VIEW_3D_AZIM)
+    ax.xaxis.pane.fill = False
+    ax.yaxis.pane.fill = False
+    ax.zaxis.pane.fill = False
+
+
 # Task #2, slides 50–52 — binary decision plane
 def plot_boundary_3d(ax, model, X, y):
-    # TODO C: observed points + linear binary 0.5 boundary plane.
-    # The supplied binary model is fitted in raw feature units.
-    raise NotImplementedError("TODO C: 3D decision boundary")
+    """Draw observed versicolor/virginica flowers and the linear P(virginica)=0.5 plane in 3D."""
+    X_arr, y_arr, _ = _validate_binary_3d(model, X, y)
+    bounds = _compute_3d_bounds(X_arr)
+    x2_grid, x3_grid, x4_grid = _build_clipped_plane_grid(model, bounds)
+
+    # Render the exact clipped decision plane s = w2*x2 + w3*x3 + w4*x4 + b = 0
+    ax.plot_surface(
+        x2_grid,
+        x3_grid,
+        x4_grid,
+        color=PLANE_COLOR,
+        alpha=0.34,
+        edgecolor="#495057",
+        linewidth=0.25,
+        rstride=4,
+        cstride=4,
+        shade=True,
+    )
+
+    # Overlay measured versicolor (1) and virginica (2) flowers
+    handles = []
+    for cls_id, name in ((1, "versicolor"), (2, "virginica")):
+        mask = y_arr == cls_id
+        if np.any(mask):
+            sc = ax.scatter(
+                X_arr[mask, 0],
+                X_arr[mask, 1],
+                X_arr[mask, 2],
+                c=POINT_COLORS[cls_id],
+                marker=POINT_MARKERS[cls_id],
+                s=36,
+                edgecolors="white",
+                linewidths=0.5,
+                alpha=0.92,
+                depthshade=True,
+                label=f"{name} (observed)",
+            )
+            handles.append(sc)
+
+    handles.append(
+        Patch(
+            facecolor=PLANE_COLOR,
+            edgecolor="#495057",
+            alpha=0.45,
+            label="$P(\\mathrm{virginica}) = 0.5$ plane",
+        )
+    )
+
+    _style_3d_axes(ax, bounds, "3D binary logistic decision plane ($P(\\mathrm{virginica}) = 0.5$)")
+    ax.legend(handles=handles, loc="upper left", frameon=True, framealpha=0.92, fontsize=9)
+    return ax
 
 
 # Task #3, slide 53 — probabilities in 3D
