@@ -1,9 +1,98 @@
-"""Complete the four original visualization tasks. Keep plotting separate from fitting."""
+"""Visualization functions for Project 2 (Iris classifier visualization).
+
+Keep plotting separate from model fitting: every public function receives
+pre-computed grids, probabilities, or already-fitted models from the caller.
+"""
+from __future__ import annotations
+
+import numpy as np
+from matplotlib.colors import BoundaryNorm, ListedColormap
+
+# Shared visual constants (Okabe-Ito inspired, colorblind-friendly palette)
+SPECIES_NAMES = ("setosa", "versicolor", "virginica")
+REGION_COLORS = ("#CFE2F7", "#F8DEC5", "#CBE9E1")
+POINT_COLORS = ("#1E64C8", "#C85A17", "#0F8B6D")
+POINT_MARKERS = ("o", "s", "^")
+BOUNDARY_INK = "#2B2D42"
+
+_REGION_CMAP = ListedColormap(REGION_COLORS)
+_REGION_NORM = BoundaryNorm([-0.5, 0.5, 1.5, 2.5], _REGION_CMAP.N)
+
+
+def _validate_2d_grid(xx: np.ndarray, yy: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Validate 2D coordinate meshgrid arrays and return them as float arrays."""
+    xx_arr = np.asarray(xx, dtype=float)
+    yy_arr = np.asarray(yy, dtype=float)
+    if xx_arr.ndim != 2 or xx_arr.shape != yy_arr.shape:
+        raise ValueError(
+            f"xx and yy must be 2D arrays with identical shapes, got {xx_arr.shape} and {yy_arr.shape}."
+        )
+    return xx_arr, yy_arr
+
 
 # Task #1, slides 43–46 — 2D decision regions
 def plot_regions(ax, xx, yy, region, X, y):
-    # TODO A: contourf for predicted labels, scatter for measured labels, axis units.
-    raise NotImplementedError("TODO A: 2D decision regions")
+    """Draw predicted 2D class decision regions overlaid with observed Iris flowers."""
+    xx_arr, yy_arr = _validate_2d_grid(xx, yy)
+    region_arr = np.asarray(region)
+    X_arr = np.asarray(X, dtype=float)
+    y_arr = np.asarray(y, dtype=int)
+
+    if region_arr.shape != xx_arr.shape:
+        raise ValueError(f"region shape {region_arr.shape} must match grid shape {xx_arr.shape}.")
+    if X_arr.ndim != 2 or X_arr.shape[1] != 2:
+        raise ValueError(f"X must have shape (N, 2), got {X_arr.shape}.")
+    if y_arr.shape != (X_arr.shape[0],):
+        raise ValueError(f"y shape {y_arr.shape} must match number of samples ({X_arr.shape[0]},).")
+
+    # Background predicted regions + crisp class-transition boundary contours
+    ax.contourf(
+        xx_arr,
+        yy_arr,
+        region_arr,
+        levels=[-0.5, 0.5, 1.5, 2.5],
+        cmap=_REGION_CMAP,
+        norm=_REGION_NORM,
+        alpha=0.88,
+        zorder=1,
+    )
+    ax.contour(
+        xx_arr,
+        yy_arr,
+        region_arr,
+        levels=[0.5, 1.5],
+        colors=BOUNDARY_INK,
+        linewidths=1.0,
+        alpha=0.85,
+        zorder=2,
+    )
+
+    # Overlay measured flowers grouped by true species for clean legend and readability
+    for cls_id, name in enumerate(SPECIES_NAMES):
+        mask = y_arr == cls_id
+        if np.any(mask):
+            ax.scatter(
+                X_arr[mask, 0],
+                X_arr[mask, 1],
+                c=POINT_COLORS[cls_id],
+                marker=POINT_MARKERS[cls_id],
+                s=30,
+                edgecolors="white",
+                linewidths=0.55,
+                label=name,
+                zorder=3,
+            )
+
+    ax.set_xlim(float(xx_arr.min()), float(xx_arr.max()))
+    ax.set_ylim(float(yy_arr.min()), float(yy_arr.max()))
+    ax.set_xlabel("Petal length $x_3$ (cm)")
+    ax.set_ylabel("Petal width $x_4$ (cm)")
+    ax.set_title("Predicted decision regions and observed species")
+    ax.grid(True, linestyle=":", linewidth=0.6, alpha=0.35, zorder=0)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.legend(title="Observed species", loc="upper left", frameon=True, framealpha=0.92, fontsize=9)
+    return ax
 
 
 # Task #1, slides 47–49 — probability maps for each classifier
