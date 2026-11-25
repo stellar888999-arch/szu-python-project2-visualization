@@ -295,11 +295,76 @@ def plot_boundary_3d(ax, model, X, y):
     return ax
 
 
+def _sample_3d_probe_grid(
+    bounds: tuple[tuple[float, float], tuple[float, float], tuple[float, float]],
+    counts: tuple[int, int, int] = (11, 15, 11),
+) -> np.ndarray:
+    """Create a regular 3D probe grid of shape (n2*n3*n4, 3) across (x2, x3, x4)."""
+    (x2_lo, x2_hi), (x3_lo, x3_hi), (x4_lo, x4_hi) = bounds
+    g2, g3, g4 = np.meshgrid(
+        np.linspace(x2_lo, x2_hi, counts[0]),
+        np.linspace(x3_lo, x3_hi, counts[1]),
+        np.linspace(x4_lo, x4_hi, counts[2]),
+        indexing="ij",
+    )
+    return np.c_[g2.ravel(), g3.ravel(), g4.ravel()]
+
+
 # Task #3, slide 53 — probabilities in 3D
 def plot_probability_3d(ax, model, X, y):
-    # TODO D: sample a 3D grid and show a class probability with a fixed scale.
-    # Supplement the volume with slices if helpful. Label all three features.
-    raise NotImplementedError("TODO D: 3D probability view")
+    """Draw a 3D probe grid colored by P(virginica) overlaid with observed flowers."""
+    X_arr, y_arr, virginica_idx = _validate_binary_3d(model, X, y)
+    bounds = _compute_3d_bounds(X_arr)
+    probes = _sample_3d_probe_grid(bounds, counts=(11, 15, 11))
+    p_virginica = np.clip(model.predict_proba(probes)[:, virginica_idx], 0.0, 1.0)
+
+    # 3D probability volume probes with fixed 0–1 color scale (depthshade off for faithful colors)
+    probe_sc = ax.scatter(
+        probes[:, 0],
+        probes[:, 1],
+        probes[:, 2],
+        c=p_virginica,
+        cmap="viridis",
+        vmin=0.0,
+        vmax=1.0,
+        s=15,
+        marker="s",
+        alpha=0.22,
+        linewidths=0.0,
+        depthshade=False,
+    )
+
+    # Overlay measured flowers with dark outlines so observed labels remain distinct
+    for cls_id, name in ((1, "versicolor"), (2, "virginica")):
+        mask = y_arr == cls_id
+        if np.any(mask):
+            ax.scatter(
+                X_arr[mask, 0],
+                X_arr[mask, 1],
+                X_arr[mask, 2],
+                c=POINT_COLORS[cls_id],
+                marker=POINT_MARKERS[cls_id],
+                s=38,
+                edgecolors="#1B1B1B",
+                linewidths=0.65,
+                alpha=0.96,
+                depthshade=False,
+                label=f"{name} (observed)",
+            )
+
+    _style_3d_axes(ax, bounds, "$P(\\mathrm{virginica})$ across the 3D probe grid")
+    ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=9)
+    cbar = ax.figure.colorbar(
+        probe_sc,
+        ax=ax,
+        ticks=[0.0, 0.25, 0.5, 0.75, 1.0],
+        shrink=0.72,
+        pad=0.09,
+    )
+    cbar.set_label("$P(\\mathrm{virginica})$ at probe", fontsize=10)
+    cbar.mappable.set_clim(0.0, 1.0)
+    cbar.solids.set_alpha(0.95)
+    return ax
 
 
 # Task #4, slides 54–57 — optional hook for a saved-state extension
