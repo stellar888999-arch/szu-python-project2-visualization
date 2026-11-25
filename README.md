@@ -33,8 +33,8 @@ python run_extensions.py
 | 文件 / 目录 | 说明 |
 | --- | --- |
 | `main.py` | 课程提供的数据划分、模型拟合与绘图调度入口（保持原样，未修改接口） |
-| `tasks.py` | 本人实现的全部绘图函数：TODO A `plot_regions`、TODO B `plot_probabilities`、TODO C `plot_boundary_3d`、TODO D `plot_probability_3d`、可选钩子 `draw_frame`，以及 Task #4 扩展函数 `plot_boundary_probability_overlay_3d` 与 `plot_probability_slices_2d` |
-| `run_extensions.py` | Task #4 扩展与指标核验脚本（不重训回放保存状态、生成 GIF 与 3D 叠加/切片图、导出 `evidence/`） |
+| `tasks.py` | 绘图实现模块：TODO A `plot_regions`、TODO B `plot_probabilities`、TODO C `plot_boundary_3d`、TODO D `plot_probability_3d`、可选钩子 `draw_frame`，以及 Task #4 扩展函数 `plot_boundary_probability_overlay_3d` 与 `plot_probability_slices_2d` |
+| `run_extensions.py` | Task #4 扩展与指标导出脚本（离线回放保存状态、生成 GIF 与 3D 叠加/切片图、导出 `evidence/`） |
 | `requirements.txt` | Python 依赖清单 |
 | `data/` | 课程随包的 `learning_states.npz` 与 `learning_history.csv` |
 | `task-sources/` | 课程原始任务讲义 PDF（`Task-1.pdf` – `Task-4.pdf`） |

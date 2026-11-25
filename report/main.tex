@@ -61,12 +61,12 @@
 \item \textbf{Task \#2 与 Task \#3（3D 二分类几何）}：筛除线性可分的 \code{setosa}，使用全部 100 朵 \code{versicolor}（50 朵）与 \code{virginica}（50 朵），以原始厘米单位特征顺序 $(x_2, x_3, x_4)=$（萼片宽、花瓣长、花瓣宽）拟合二元 \code{LogisticRegression(max\_iter=1000)}。需要强调，该模型未做训练/验证划分，其 100 朵花上的分类正确率仅用于\textbf{样本内拟合诊断}，不可直接与 Task \#1 的 45 朵留出集准确率横向等同。
 \end{itemize}
 
-\subsection{软件架构、编码规范与本人贡献}
-项目坚持\textbf{拟合与绘图解耦}原则：课程提供的 \code{main.py} 保持原样未修改，负责数据加载、模型拟合及调用接口；本人完成了全部可视化核心实现、扩展管线与量化验证，并在 Git 仓库中按每个 TODO 分步提交保留了真实开发轨迹：
+\subsection{代码结构与实现内容}
+项目将模型拟合与可视化绘图分离：课程提供的 \code{main.py} 负责数据加载、模型拟合与绘图调度，保持原样未改动；可视化函数与扩展分析分别实现于 \code{tasks.py} 和 \code{run\_extensions.py}：
 \begin{enumerate}
-\item \textbf{核心任务（\code{tasks.py}，TODO A--D）}：实现 \code{plot\_regions}、\code{plot\_probabilities}、\code{plot\_boundary\_3d} 与 \code{plot\_probability\_3d}；统一采用色盲友好的 Okabe--Ito 风格配色与形状区分（蓝圆 \code{setosa}、橙方 \code{versicolor}、绿三角 \code{virginica}），加入数组维度校验、\code{model.classes\_} 列索引自动定位、三维平面按数据包围盒精确参数化裁剪（消除 \code{NaN} 锯齿边界）及统一 0--1 概率色阶与 $P=0.5$ 等值线标注。
-\item \textbf{Task \#4 自主扩展（\code{tasks.py} + \code{run\_extensions.py}）}：实现可选钩子 \code{draw\_frame} 完成 301 轮保存状态（\code{data/learning\_states.npz} 与 \code{learning\_history.csv}）的无重训离线回放，同时导出关键轮次分析图（\code{ext\_learning\_replay.png}）与 32 帧动态演进 GIF（\code{ext\_learning\_replay.gif}）；另实现 \code{plot\_boundary\_probability\_overlay\_3d} 与 \code{plot\_probability\_slices\_2d}，输出三维决策面/概率体/误判样本叠加与三组固定萼片宽度切片联合图（\code{ext\_3d\_overlay\_and\_slices.png}）。
-\item \textbf{自动化证据核验}：在 \code{run\_extensions.py} 中同步导出 \code{evidence/metrics.json} 与 \code{summary.txt}，保证报告内全部数值均由脚本直接计算复现。
+\item \textbf{核心绘图函数（\code{tasks.py}，TODO A--D）}：补全 \code{plot\_regions}、\code{plot\_probabilities}、\code{plot\_boundary\_3d} 与 \code{plot\_probability\_3d}；统一采用 Okabe--Ito 风格配色与点型区分（蓝圆 \code{setosa}、橙方 \code{versicolor}、绿三角 \code{virginica}），加入数组维度检查、\code{model.classes\_} 列索引自动定位、三维平面按数据包围盒参数化裁剪（避免 \code{NaN} 锯齿边界）以及统一 0--1 概率色阶与 $P=0.5$ 等值线。
+\item \textbf{扩展可视化（\code{tasks.py} 与 \code{run\_extensions.py}）}：实现 \code{draw\_frame} 读取 \code{data/} 目录下的状态文件 \code{learning\_states.npz} 与 \code{learning\_history.csv}，离线回放 301 轮训练状态并输出关键轮次汇总图（\code{ext\_learning\_replay.png}）与 32 帧 GIF 动画（\code{ext\_learning\_replay.gif}）；另实现 \code{plot\_boundary\_probability\_overlay\_3d} 与 \code{plot\_probability\_slices\_2d}，输出三维决策面/概率体/误判样本叠加与三组固定萼片宽切片图（\code{ext\_3d\_overlay\_and\_slices.png}）。
+\item \textbf{指标输出}：\code{run\_extensions.py} 将验证准确率、混淆矩阵、误判样本明细、三维回归参数与状态回放误差同步写入 \code{evidence/metrics.json} 与 \code{summary.txt}，供报告与图表核对。
 \end{enumerate}
 
 \subsection{实验环境与复现步骤}
@@ -178,7 +178,7 @@ s(x_2, x_3, x_4) = -0.6069\,x_2 + 2.7950\,x_3 + 2.4374\,x_4 - 15.9804, \qquad q 
 \[
 x_4 = 0.2490\,x_2 - 1.1467\,x_3 + 6.5563.
 \]
-代入讲义检验点 $(x_2, x_3)=(3.00, 5.00)$ cm，得 $x_4=1.5698$ cm，与课程讲义数值完全吻合。实现 \code{plot\_boundary\_3d} 时，本人在每个 $x_2$ 截面上解析求出使 $x_4$ 严格落入三维数据包围盒内的 $x_3$ 区间再构造参数化网格，既保留了 \code{plot\_surface} 的平滑着色，又避免了普通网格截断时在盒体边界产生的锯齿或坐标轴拉伸。
+代入讲义检验点 $(x_2, x_3)=(3.00, 5.00)$ cm，得 $x_4=1.5698$ cm，与课程讲义数值完全吻合。实现 \code{plot\_boundary\_3d} 时，在每个 $x_2$ 截面上解析求出使 $x_4$ 严格落入三维数据包围盒内的 $x_3$ 区间再构造参数化网格，既保留了 \code{plot\_surface} 的平滑着色，又避免了普通网格截断时在盒体边界产生的锯齿或坐标轴拉伸。
 
 实现 \code{plot\_probability\_3d} 时，首先检查 \code{model.classes\_} 确认顺序为 \code{[1, 2]}（对应 \code{[versicolor, virginica]}），因此与三分类（\code{virginica} 在第 2 列）不同，此处必须读取概率矩阵第 1 列 \code{proba[:, 1]}。在包围盒内构造 $11\times 15\times 11=1,815$ 个三维探针网格，关闭深度阴影（\code{depthshade=False}）以保证每个探针颜色严格忠实于共享 $[0,1]$ 色标，并用深色描边叠加 100 朵实测花朵。图~\ref{fig:task23-3d} 采用完全相同的视角（\code{elev=20, azim=-58}）与刻度展示 Task \#2 与 Task \#3。
 
@@ -211,7 +211,7 @@ x_4 = 0.2490\,x_2 - 1.1467\,x_3 + 6.5563.
 % ============================================================
 % 第 5 页：Task #4 双自主扩展
 % ============================================================
-\section{Task \#4：自主扩展可视化与深入发现}
+\section{Task \#4：扩展可视化分析}
 \vspace{-4pt}
 \subsection{扩展 4A：保存状态离线学习回放与后期验证漂移分析}
 \noindent\textbf{问题与方法}：利用 \code{tasks.draw\_frame} 与训练集 \code{StandardScaler}，在不重训前提下离线读取 \code{data/learning\_states.npz} 全部 301 组 $(W_e, b_e)$ 并叠加验证误判红圈；重算准确率与 \code{learning\_history.csv} 最大绝对误差为 \code{0.00e+00}，另导出 32 帧连续动画 \code{outputs/ext\_learning\_replay.gif}。
@@ -270,7 +270,7 @@ x_4 = 0.2490\,x_2 - 1.1467\,x_3 + 6.5563.
 \item \textbf{交互式探索}：静态 PNG 固定了三维观察视角；在课堂展示或交互分析场景中，可将 \code{tasks.py} 的绘图函数接入交互式后端（如 \code{ipympl} 或 Plotly），支持自由旋转三维决策面并拖动滑块实时查看任意 $x_2$ 截面的概率变化。
 \end{enumerate}
 
-\noindent\textbf{仓库交付与提交说明}：项目完整源码、依赖清单（\code{requirements.txt}）、课程随包状态数据（\code{data/}）、全部 9 项可视化输出（\code{outputs/}）、自动核验指标（\code{evidence/}）及本报告均整理于 Git 仓库 \code{project2-visualization-student} 中，并保留从课程初始代码导入到各 TODO 分步实现的完整真实提交记录。
+\noindent\textbf{代码与文件组织}：项目源码、依赖清单（\code{requirements.txt}）、课程随包状态数据（\code{data/}）、全部 9 项可视化输出（\code{outputs/}）、统计结果（\code{evidence/}）及本报告均整理于 \code{project2-visualization-student} 仓库中。
 
 % ============================================================
 % 批阅与成绩评定页（深圳大学实验报告标准模板）
