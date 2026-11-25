@@ -97,8 +97,59 @@ def plot_regions(ax, xx, yy, region, X, y):
 
 # Task #1, slides 47–49 — probability maps for each classifier
 def plot_probabilities(axes, xx, yy, probabilities, class_names):
-    # TODO B: one panel per class, same 0..1 levels and meaningful colorbars.
-    raise NotImplementedError("TODO B: class probability maps")
+    """Draw one 2D probability panel per species with a shared 0–1 color scale."""
+    xx_arr, yy_arr = _validate_2d_grid(xx, yy)
+    probs = np.asarray(probabilities, dtype=float)
+    axes_list = list(np.ravel(axes))
+    names = [str(name) for name in class_names]
+
+    if probs.ndim != 3 or probs.shape[:2] != xx_arr.shape:
+        raise ValueError(
+            f"probabilities must have shape {(*xx_arr.shape, 'C')}, got {probs.shape}."
+        )
+    n_classes = probs.shape[2]
+    if len(axes_list) != n_classes or len(names) != n_classes:
+        raise ValueError(
+            f"Expected {n_classes} axes and class_names, got {len(axes_list)} and {len(names)}."
+        )
+
+    levels = np.linspace(0.0, 1.0, 11)
+    ticks = [0.0, 0.25, 0.5, 0.75, 1.0]
+
+    for k, (ax, name) in enumerate(zip(axes_list, names)):
+        prob_k = np.clip(probs[..., k], 0.0, 1.0)
+        cf = ax.contourf(
+            xx_arr,
+            yy_arr,
+            prob_k,
+            levels=levels,
+            vmin=0.0,
+            vmax=1.0,
+            cmap="viridis",
+        )
+        # Highlight the P = 0.5 isoline when present in this panel
+        if float(prob_k.min()) < 0.5 < float(prob_k.max()):
+            ax.contour(
+                xx_arr,
+                yy_arr,
+                prob_k,
+                levels=[0.5],
+                colors="white",
+                linewidths=1.0,
+                linestyles="--",
+                alpha=0.88,
+            )
+
+        ax.set_xlim(float(xx_arr.min()), float(xx_arr.max()))
+        ax.set_ylim(float(yy_arr.min()), float(yy_arr.max()))
+        ax.set_xlabel("Petal length $x_3$ (cm)")
+        ax.set_ylabel("Petal width $x_4$ (cm)")
+        ax.set_title(f"$P(\\mathrm{{{name}}})$")
+        cbar = ax.figure.colorbar(cf, ax=ax, ticks=ticks, pad=0.02, shrink=0.92)
+        cbar.set_label("Predicted probability", fontsize=9)
+        cbar.ax.tick_params(labelsize=8)
+
+    return axes_list
 
 
 # Task #2, slides 50–52 — binary decision plane
