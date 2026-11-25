@@ -225,14 +225,17 @@ def _style_3d_axes(
     bounds: tuple[tuple[float, float], tuple[float, float], tuple[float, float]],
     title: str,
 ) -> None:
-    """Apply consistent 3D axis limits, units, camera angle, and pane styling."""
+    """Apply consistent 3D axis limits, clean ticks, units, camera angle, and pane styling."""
     (x2_lo, x2_hi), (x3_lo, x3_hi), (x4_lo, x4_hi) = bounds
     ax.set_xlim(x2_lo, x2_hi)
     ax.set_ylim(x3_lo, x3_hi)
     ax.set_zlim(x4_lo, x4_hi)
+    ax.set_xticks([2.0, 2.5, 3.0, 3.5])
+    ax.set_yticks([3.0, 4.0, 5.0, 6.0, 7.0])
+    ax.set_zticks([1.0, 1.4, 1.8, 2.2, 2.6])
     ax.set_xlabel("Sepal width $x_2$ (cm)", labelpad=8)
     ax.set_ylabel("Petal length $x_3$ (cm)", labelpad=8)
-    ax.set_zlabel("Petal width $x_4$ (cm)", labelpad=8)
+    ax.set_zlabel("Petal width $x_4$ (cm)", labelpad=9)
     ax.set_title(title, pad=10)
     ax.view_init(elev=VIEW_3D_ELEV, azim=VIEW_3D_AZIM)
     ax.xaxis.pane.fill = False
@@ -359,12 +362,161 @@ def plot_probability_3d(ax, model, X, y):
         ax=ax,
         ticks=[0.0, 0.25, 0.5, 0.75, 1.0],
         shrink=0.72,
-        pad=0.09,
+        pad=0.13,
     )
     cbar.set_label("$P(\\mathrm{virginica})$ at probe", fontsize=10)
     cbar.mappable.set_clim(0.0, 1.0)
     cbar.solids.set_alpha(0.95)
     return ax
+
+
+def plot_boundary_probability_overlay_3d(ax, model, X, y):
+    """Task 4 extension: overlay the P(virginica)=0.5 plane, 3D probability probes, and misclassified points."""
+    X_arr, y_arr, virginica_idx = _validate_binary_3d(model, X, y)
+    bounds = _compute_3d_bounds(X_arr)
+    x2_grid, x3_grid, x4_grid = _build_clipped_plane_grid(model, bounds)
+    probes = _sample_3d_probe_grid(bounds, counts=(11, 15, 11))
+    p_virginica = np.clip(model.predict_proba(probes)[:, virginica_idx], 0.0, 1.0)
+
+    # 3D probability probes (slightly higher alpha near the uncertain band 0.25..0.75)
+    probe_sc = ax.scatter(
+        probes[:, 0],
+        probes[:, 1],
+        probes[:, 2],
+        c=p_virginica,
+        cmap="viridis",
+        vmin=0.0,
+        vmax=1.0,
+        s=14,
+        marker="s",
+        alpha=0.20,
+        linewidths=0.0,
+        depthshade=False,
+    )
+
+    # Overlay the linear 0.5 boundary plane
+    ax.plot_surface(
+        x2_grid,
+        x3_grid,
+        x4_grid,
+        color=PLANE_COLOR,
+        alpha=0.36,
+        edgecolor="#343A40",
+        linewidth=0.25,
+        rstride=4,
+        cstride=4,
+        shade=True,
+    )
+
+    handles = []
+    for cls_id, name in ((1, "versicolor"), (2, "virginica")):
+        mask = y_arr == cls_id
+        if np.any(mask):
+            sc = ax.scatter(
+                X_arr[mask, 0],
+                X_arr[mask, 1],
+                X_arr[mask, 2],
+                c=POINT_COLORS[cls_id],
+                marker=POINT_MARKERS[cls_id],
+                s=36,
+                edgecolors="#1B1B1B",
+                linewidths=0.6,
+                alpha=0.96,
+                depthshade=False,
+                label=f"{name} (observed)",
+            )
+            handles.append(sc)
+
+    # Highlight the 3 flowers misclassified by the 3D linear plane
+    preds = model.predict(X_arr)
+    wrong = preds != y_arr
+    if np.any(wrong):
+        err_sc = ax.scatter(
+            X_arr[wrong, 0],
+            X_arr[wrong, 1],
+            X_arr[wrong, 2],
+            facecolors="none",
+            edgecolors="#D62828",
+            s=145,
+            linewidths=1.8,
+            depthshade=False,
+            label=f"3D fit error ({int(wrong.sum())}/100)",
+        )
+        handles.append(err_sc)
+
+    handles.append(
+        Patch(
+            facecolor=PLANE_COLOR,
+            edgecolor="#343A40",
+            alpha=0.45,
+            label="$P(\\mathrm{virginica}) = 0.5$ plane",
+        )
+    )
+
+    _style_3d_axes(ax, bounds, "3D overlay: decision plane, probes & fit errors")
+    ax.legend(handles=handles, loc="upper left", frameon=True, framealpha=0.92, fontsize=8.5)
+    return probe_sc
+
+
+def plot_probability_slices_2d(axes, model, X, y, x2_values=(2.4, 3.0, 3.6), band=0.25):
+    """Task 4 extension: 2D (x3, x4) probability slices at fixed sepal widths x2."""
+    X_arr, y_arr, virginica_idx = _validate_binary_3d(model, X, y)
+    _, (x3_lo, x3_hi), (x4_lo, x4_hi) = _compute_3d_bounds(X_arr)
+    g3, g4 = np.meshgrid(np.linspace(x3_lo, x3_hi, 140), np.linspace(x4_lo, x4_hi, 120))
+    levels = np.linspace(0.0, 1.0, 11)
+    axes_list = list(np.ravel(axes))
+    last_cf = None
+
+    for ax, x2_fixed in zip(axes_list, x2_values):
+        probes = np.c_[np.full(g3.size, float(x2_fixed)), g3.ravel(), g4.ravel()]
+        p_grid = np.clip(model.predict_proba(probes)[:, virginica_idx], 0.0, 1.0).reshape(g3.shape)
+        last_cf = ax.contourf(g3, g4, p_grid, levels=levels, vmin=0.0, vmax=1.0, cmap="viridis")
+
+        # Draw P=0.5 (solid white) and P=0.25 / 0.75 (dashed white) isolines
+        ax.contour(g3, g4, p_grid, levels=[0.5], colors="white", linewidths=1.5, linestyles="-")
+        ax.contour(
+            g3,
+            g4,
+            p_grid,
+            levels=[0.25, 0.75],
+            colors="white",
+            linewidths=0.9,
+            linestyles="--",
+            alpha=0.8,
+        )
+
+        # Plot observed flowers whose sepal width falls near this slice
+        near = np.abs(X_arr[:, 0] - float(x2_fixed)) <= band
+        for cls_id, name in ((1, "versicolor"), (2, "virginica")):
+            mask = near & (y_arr == cls_id)
+            if np.any(mask):
+                ax.scatter(
+                    X_arr[mask, 1],
+                    X_arr[mask, 2],
+                    c=POINT_COLORS[cls_id],
+                    marker=POINT_MARKERS[cls_id],
+                    s=30,
+                    edgecolors="white",
+                    linewidths=0.6,
+                    zorder=3,
+                    label=name,
+                )
+
+        # Show exact solved x4 at x3=5.0 cm on the slice to quantify the x2 tilt
+        w2, w3, w4 = np.asarray(model.coef_[0], dtype=float)
+        b = float(model.intercept_[0])
+        x4_at_5 = -(w2 * float(x2_fixed) + w3 * 5.0 + b) / w4
+        ax.set_title(
+            f"Slice $x_2 = {x2_fixed:.1f}$ cm  ($x_4|_{{x_3=5}} = {x4_at_5:.2f}$ cm, $n={int(near.sum())}$)",
+            fontsize=9.5,
+        )
+        ax.set_xlim(x3_lo, x3_hi)
+        ax.set_ylim(x4_lo, x4_hi)
+        ax.set_xlabel("Petal length $x_3$ (cm)", fontsize=9)
+        ax.set_ylabel("Petal width $x_4$ (cm)", fontsize=9)
+        ax.tick_params(labelsize=8.5)
+
+    return last_cf
 
 
 # Task #4, slides 54–57 — optional hook for a saved-state extension

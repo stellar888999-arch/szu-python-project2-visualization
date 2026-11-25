@@ -1,0 +1,231 @@
+{
+  "split": {
+    "train_total": 105,
+    "val_total": 45,
+    "train_per_class": [
+      35,
+      35,
+      35
+    ],
+    "val_per_class": [
+      15,
+      15,
+      15
+    ]
+  },
+  "models_2d": {
+    "logistic": {
+      "train_correct": 103,
+      "train_total": 105,
+      "train_accuracy": 0.980952,
+      "val_correct": 41,
+      "val_total": 45,
+      "val_accuracy": 0.911111,
+      "val_confusion_matrix": [
+        [
+          15,
+          0,
+          0
+        ],
+        [
+          0,
+          14,
+          1
+        ],
+        [
+          0,
+          3,
+          12
+        ]
+      ],
+      "val_errors": [
+        {
+          "iris_index": 133,
+          "petal_length_cm": 5.1,
+          "petal_width_cm": 1.5,
+          "true_species": "virginica",
+          "pred_species": "versicolor",
+          "probabilities": [
+            0.0044,
+            0.6201,
+            0.3754
+          ]
+        },
+        {
+          "iris_index": 134,
+          "petal_length_cm": 5.6,
+          "petal_width_cm": 1.4,
+          "true_species": "virginica",
+          "pred_species": "versicolor",
+          "probabilities": [
+            0.0025,
+            0.5959,
+            0.4016
+          ]
+        },
+        {
+          "iris_index": 77,
+          "petal_length_cm": 5.0,
+          "petal_width_cm": 1.7,
+          "true_species": "versicolor",
+          "pred_species": "virginica",
+          "probabilities": [
+            0.0025,
+            0.4502,
+            0.5474
+          ]
+        },
+        {
+          "iris_index": 106,
+          "petal_length_cm": 4.5,
+          "petal_width_cm": 1.7,
+          "true_species": "virginica",
+          "pred_species": "versicolor",
+          "probabilities": [
+            0.0065,
+            0.5734,
+            0.4201
+          ]
+        }
+      ],
+      "probe_A_5.0_1.2_probs": [
+        0.0131,
+        0.8471,
+        0.1398
+      ]
+    },
+    "forest": {
+      "train_correct": 104,
+      "train_total": 105,
+      "train_accuracy": 0.990476,
+      "val_correct": 43,
+      "val_total": 45,
+      "val_accuracy": 0.955556,
+      "val_confusion_matrix": [
+        [
+          15,
+          0,
+          0
+        ],
+        [
+          0,
+          14,
+          1
+        ],
+        [
+          0,
+          1,
+          14
+        ]
+      ],
+      "val_errors": [
+        {
+          "iris_index": 77,
+          "petal_length_cm": 5.0,
+          "petal_width_cm": 1.7,
+          "true_species": "versicolor",
+          "pred_species": "virginica",
+          "probabilities": [
+            0.0,
+            0.44,
+            0.56
+          ]
+        },
+        {
+          "iris_index": 106,
+          "petal_length_cm": 4.5,
+          "petal_width_cm": 1.7,
+          "true_species": "virginica",
+          "pred_species": "versicolor",
+          "probabilities": [
+            0.0,
+            0.8207,
+            0.1793
+          ]
+        }
+      ],
+      "probe_A_5.0_1.2_probs": [
+        0.0,
+        0.38,
+        0.62
+      ]
+    }
+  },
+  "binary_3d": {
+    "classes": [
+      1,
+      2
+    ],
+    "coef_w2_w3_w4": [
+      -0.606888,
+      2.794962,
+      2.437415
+    ],
+    "intercept_b": -15.980358,
+    "x4_at_x2_3.0_x3_5.0": 1.569783,
+    "in_sample_correct": 97,
+    "in_sample_total": 100,
+    "in_sample_accuracy": 0.97,
+    "in_sample_errors": [
+      {
+        "iris_index": 77,
+        "sepal_width_cm": 3.0,
+        "petal_length_cm": 5.0,
+        "petal_width_cm": 1.7,
+        "true_species": "versicolor",
+        "pred_species": "virginica",
+        "p_virginica": 0.5787
+      },
+      {
+        "iris_index": 83,
+        "sepal_width_cm": 2.7,
+        "petal_length_cm": 5.1,
+        "petal_width_cm": 1.6,
+        "true_species": "versicolor",
+        "pred_species": "virginica",
+        "p_virginica": 0.6307
+      },
+      {
+        "iris_index": 106,
+        "sepal_width_cm": 2.5,
+        "petal_length_cm": 4.5,
+        "petal_width_cm": 1.7,
+        "true_species": "virginica",
+        "pred_species": "versicolor",
+        "p_virginica": 0.315
+      }
+    ]
+  },
+  "saved_states_replay": {
+    "num_epochs": 301,
+    "max_train_acc_diff_vs_csv": 0.0,
+    "max_val_acc_diff_vs_csv": 0.0,
+    "peak_val_accuracy": 0.955556,
+    "peak_val_epoch_range": [
+      125,
+      171
+    ],
+    "key_epochs": {
+      "0": {
+        "train_accuracy": 0.266667,
+        "val_accuracy": 0.266667
+      },
+      "1": {
+        "train_accuracy": 0.6,
+        "val_accuracy": 0.6
+      },
+      "15": {
+        "train_accuracy": 0.704762,
+        "val_accuracy": 0.688889
+      },
+      "130": {
+        "train_accuracy": 0.980952,
+        "val_accuracy": 0.955556
+      },
+      "300": {
+        "train_accuracy": 0.971429,
+        "val_accuracy": 0.911111
+      }
+    }
+  }
+}
