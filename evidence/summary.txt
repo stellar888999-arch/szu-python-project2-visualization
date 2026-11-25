@@ -1,6 +1,6 @@
 === Project 2 Verification Summary ===
-2D Logistic Regression: train 103/105, val 41/45 (91.1%)
-2D Random Forest:       train 104/105, val 43/45 (95.6%)
+2D Logistic Regression: train 103/105, val 41/45 (91.1%), 5-fold CV 95.3% +/- 4.5%
+2D Random Forest:       train 104/105, val 43/45 (95.6%), 5-fold CV 96.7% +/- 3.0%
 3D Binary Logistic:     in-sample 97/100 (97.0%), w=[-0.606888, 2.794962, 2.437415], b=-15.980358
 Saved-state replay diff vs CSV: train=0.00e+00, val=0.00e+00
 Saved outputs: outputs\ext_learning_replay.png, outputs\ext_learning_replay.gif (32 frames), outputs\ext_3d_overlay_and_slices.png

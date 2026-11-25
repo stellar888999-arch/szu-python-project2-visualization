@@ -21,6 +21,15 @@
       "val_correct": 41,
       "val_total": 45,
       "val_accuracy": 0.911111,
+      "cv5_mean": 0.953333,
+      "cv5_std": 0.045216,
+      "cv5_scores": [
+        1.0,
+        0.966667,
+        0.9,
+        1.0,
+        0.9
+      ],
       "val_confusion_matrix": [
         [
           15,
@@ -101,6 +110,15 @@
       "val_correct": 43,
       "val_total": 45,
       "val_accuracy": 0.955556,
+      "cv5_mean": 0.966667,
+      "cv5_std": 0.029814,
+      "cv5_scores": [
+        1.0,
+        0.966667,
+        0.933333,
+        1.0,
+        0.933333
+      ],
       "val_confusion_matrix": [
         [
           15,

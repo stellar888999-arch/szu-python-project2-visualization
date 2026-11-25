@@ -27,7 +27,8 @@ from sklearn.datasets import load_iris
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
+from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from tasks import (
@@ -247,14 +248,17 @@ def collect_metrics(
 ) -> dict:
     """Compute and verify all quantitative metrics reported in README and the experiment report."""
     models_summary = {}
-    for name, model in [
-        ("logistic", LogisticRegression(max_iter=500)),
-        ("forest", RandomForestClassifier(n_estimators=100, random_state=42)),
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    for name, factory in [
+        ("logistic", lambda: LogisticRegression(max_iter=500)),
+        ("forest", lambda: RandomForestClassifier(n_estimators=100, random_state=42)),
     ]:
+        model = factory()
         model.fit(scaler.transform(X[train_idx]), y[train_idx])
         tr_pred = model.predict(scaler.transform(X[train_idx]))
         va_pred = model.predict(scaler.transform(X[val_idx]))
         va_prob = model.predict_proba(scaler.transform(X[val_idx]))
+        cv_scores = cross_val_score(make_pipeline(StandardScaler(), factory()), X, y, cv=cv)
         val_errors = []
         for pos in np.where(va_pred != y[val_idx])[0]:
             sample_id = int(val_idx[pos])
@@ -276,6 +280,9 @@ def collect_metrics(
             "val_correct": int((va_pred == y[val_idx]).sum()),
             "val_total": int(len(val_idx)),
             "val_accuracy": round(float((va_pred == y[val_idx]).mean()), 6),
+            "cv5_mean": round(float(cv_scores.mean()), 6),
+            "cv5_std": round(float(cv_scores.std()), 6),
+            "cv5_scores": [round(float(s), 6) for s in cv_scores],
             "val_confusion_matrix": confusion_matrix(y[val_idx], va_pred).tolist(),
             "val_errors": val_errors,
             "probe_A_5.0_1.2_probs": [round(float(v), 4) for v in probe_a],
@@ -387,8 +394,8 @@ def main() -> None:
 
     summary_lines = [
         "=== Project 2 Verification Summary ===",
-        f"2D Logistic Regression: train {metrics['models_2d']['logistic']['train_correct']}/105, val {metrics['models_2d']['logistic']['val_correct']}/45 ({metrics['models_2d']['logistic']['val_accuracy']*100:.1f}%)",
-        f"2D Random Forest:       train {metrics['models_2d']['forest']['train_correct']}/105, val {metrics['models_2d']['forest']['val_correct']}/45 ({metrics['models_2d']['forest']['val_accuracy']*100:.1f}%)",
+        f"2D Logistic Regression: train {metrics['models_2d']['logistic']['train_correct']}/105, val {metrics['models_2d']['logistic']['val_correct']}/45 ({metrics['models_2d']['logistic']['val_accuracy']*100:.1f}%), 5-fold CV {metrics['models_2d']['logistic']['cv5_mean']*100:.1f}% +/- {metrics['models_2d']['logistic']['cv5_std']*100:.1f}%",
+        f"2D Random Forest:       train {metrics['models_2d']['forest']['train_correct']}/105, val {metrics['models_2d']['forest']['val_correct']}/45 ({metrics['models_2d']['forest']['val_accuracy']*100:.1f}%), 5-fold CV {metrics['models_2d']['forest']['cv5_mean']*100:.1f}% +/- {metrics['models_2d']['forest']['cv5_std']*100:.1f}%",
         f"3D Binary Logistic:     in-sample {metrics['binary_3d']['in_sample_correct']}/100 ({metrics['binary_3d']['in_sample_accuracy']*100:.1f}%), w={metrics['binary_3d']['coef_w2_w3_w4']}, b={metrics['binary_3d']['intercept_b']}",
         f"Saved-state replay diff vs CSV: train={metrics['saved_states_replay']['max_train_acc_diff_vs_csv']:.2e}, val={metrics['saved_states_replay']['max_val_acc_diff_vs_csv']:.2e}",
         f"Saved outputs: {replay_png}, {replay_gif} ({n_frames} frames), {overlay_png}",
