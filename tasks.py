@@ -369,5 +369,129 @@ def plot_probability_3d(ax, model, X, y):
 
 # Task #4, slides 54–57 — optional hook for a saved-state extension
 def draw_frame(ax, state, grid, shape, X, y):
-    # Optional Task 4 extension: use a saved (W,b) pair, without retraining.
-    raise NotImplementedError("Optional TODO: learning animation")
+    """Render one saved linear classifier state (W, b) on the 2D petal grid without retraining.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Target axes (cleared before drawing so the function works for both snapshots and animations).
+    state : tuple[np.ndarray, np.ndarray] | dict
+        Either ``(W, b)`` with shapes ``(2, 3)`` and ``(3,)`` or a dict containing keys
+        ``W``/``weights``, ``b``/``biases``, and optional metadata ``scaler``, ``epoch``,
+        ``train_acc``, ``val_acc``, ``show_legend``, ``val_mask``.
+    grid : np.ndarray
+        Raw petal coordinate probes of shape ``(H * W, 2)`` matching ``shape``.
+    shape : tuple[int, int]
+        Target 2D grid shape ``(n_rows, n_cols)``.
+    X, y : np.ndarray
+        Observed petal measurements ``(N, 2)`` in cm and integer species labels ``(N,)``.
+    """
+    if isinstance(state, dict):
+        W = np.asarray(state.get("W", state.get("weights")), dtype=float)
+        b = np.asarray(state.get("b", state.get("biases")), dtype=float)
+        scaler = state.get("scaler")
+        epoch = state.get("epoch")
+        train_acc = state.get("train_acc")
+        val_acc = state.get("val_acc")
+        show_legend = bool(state.get("show_legend", False))
+        val_mask = state.get("val_mask")
+    else:
+        W, b = state
+        W = np.asarray(W, dtype=float)
+        b = np.asarray(b, dtype=float)
+        scaler = None
+        epoch = None
+        train_acc = None
+        val_acc = None
+        show_legend = False
+        val_mask = None
+
+    if W.shape != (2, 3) or b.shape != (3,):
+        raise ValueError(f"Expected W shape (2, 3) and b shape (3,), got {W.shape} and {b.shape}.")
+
+    grid_arr = np.asarray(grid, dtype=float)
+    if grid_arr.ndim != 2 or grid_arr.shape[1] != 2 or grid_arr.shape[0] != int(np.prod(shape)):
+        raise ValueError(f"grid shape {grid_arr.shape} is incompatible with shape {shape}.")
+
+    X_arr = np.asarray(X, dtype=float)
+    y_arr = np.asarray(y, dtype=int)
+
+    probe_features = scaler.transform(grid_arr) if scaler is not None else grid_arr
+    region = (probe_features @ W + b).argmax(axis=1).reshape(shape)
+    xx = grid_arr[:, 0].reshape(shape)
+    yy = grid_arr[:, 1].reshape(shape)
+
+    ax.clear()
+    ax.contourf(
+        xx,
+        yy,
+        region,
+        levels=[-0.5, 0.5, 1.5, 2.5],
+        cmap=_REGION_CMAP,
+        norm=_REGION_NORM,
+        alpha=0.88,
+        zorder=1,
+    )
+    ax.contour(
+        xx,
+        yy,
+        region,
+        levels=[0.5, 1.5],
+        colors=BOUNDARY_INK,
+        linewidths=1.0,
+        alpha=0.85,
+        zorder=2,
+    )
+
+    for cls_id, name in enumerate(SPECIES_NAMES):
+        mask = y_arr == cls_id
+        if np.any(mask):
+            ax.scatter(
+                X_arr[mask, 0],
+                X_arr[mask, 1],
+                c=POINT_COLORS[cls_id],
+                marker=POINT_MARKERS[cls_id],
+                s=22,
+                edgecolors="white",
+                linewidths=0.45,
+                label=name,
+                zorder=3,
+            )
+
+    # Optionally circle misclassified validation flowers at this saved state
+    if val_mask is not None and scaler is not None:
+        val_idx = np.asarray(val_mask)
+        val_pred = (scaler.transform(X_arr[val_idx]) @ W + b).argmax(axis=1)
+        wrong = val_idx[val_pred != y_arr[val_idx]]
+        if len(wrong):
+            ax.scatter(
+                X_arr[wrong, 0],
+                X_arr[wrong, 1],
+                facecolors="none",
+                edgecolors="#D62828",
+                s=88,
+                linewidths=1.4,
+                label="Val error",
+                zorder=4,
+            )
+
+    ax.set_xlim(float(xx.min()), float(xx.max()))
+    ax.set_ylim(float(yy.min()), float(yy.max()))
+    ax.set_xlabel("Petal length $x_3$ (cm)")
+    ax.set_ylabel("Petal width $x_4$ (cm)")
+    if epoch is not None and train_acc is not None and val_acc is not None:
+        ax.set_title(
+            f"Epoch {int(epoch)}  (Train {train_acc * 100:.1f}%, Val {val_acc * 100:.1f}%)",
+            fontsize=10,
+        )
+    elif epoch is not None:
+        ax.set_title(f"Epoch {int(epoch)}", fontsize=10)
+    else:
+        ax.set_title("Saved linear classifier state", fontsize=10)
+
+    ax.grid(True, linestyle=":", linewidth=0.5, alpha=0.32, zorder=0)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    if show_legend:
+        ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=8)
+    return ax
