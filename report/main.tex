@@ -101,7 +101,8 @@ $x_4$ 花瓣宽 & \code{load\_iris()} 列 3 & $[0.1,\ 2.5]$ & $1.20 \pm 0.76$ & 
 \code{main.py}, \code{requirements.txt} & 课程提供（未改） & 数据加载、模型拟合、6 项核心图调度与 \code{--completed} 校验 \\
 \code{data/}, \code{task-sources/} & 课程提供（未改） & 301 轮保存状态文件与 Task \#1--\#4 原始课程讲义 PDF \\
 \code{tasks.py} & 框架上补全 & 实现 TODO A--D、可选钩子 \code{draw\_frame} 及 Task \#4 两个 3D/切片绘图函数 \\
-\code{run\_extensions.py} & 新增脚本 & Task \#4 状态回放图/GIF、3D 叠加与切片图生成、5 折 CV 与指标导出 \\
+\code{run\_extensions.py} & 新增脚本 & Task \#4 状态回放图/GIF、3D 叠加与切片、5 折 CV、4 模型消融与指标导出 \\
+\code{test\_tasks.py} & 新增测试 & 7 项鲁棒性与数值正确性自动化测试（标准库 \code{unittest}，无额外依赖） \\
 \code{outputs/}, \code{evidence/} & 运行生成 & 6 张核心 PNG、3 项 Task \#4 产出及 \code{metrics.json} / \code{summary.txt} \\
 \code{README.md}, \code{report/main.tex} & 编写整理 & 复现文档与本报告源码（编译输出 \code{output/pdf/project2-report.pdf}） \\
 \bottomrule
@@ -116,11 +117,12 @@ $x_4$ 花瓣宽 & \code{load\_iris()} 列 3 & $[0.1,\ 2.5]$ & $1.20 \pm 0.76$ & 
 \item \textbf{输入文件位置}：Iris 由 \code{sklearn.datasets.load\_iris()} 内置加载；状态文件已随仓库存放于 \code{data/learning\_states.npz}（22 KB）与 \code{data/learning\_history.csv}（13 KB），若从课程包 \code{project2-visualization-student.zip} 恢复，解压后保持二者位于项目根目录 \code{data/} 子目录即可。
 \item \textbf{关键参数}：2D 分层划分 \code{test\_size=0.3, stratify=y, random\_state=42}；逻辑回归 \code{max\_iter=500}，随机森林 \code{n\_estimators=100, random\_state=42}；3D 逻辑回归 \code{max\_iter=1000}；5 折交叉验证 \code{StratifiedKFold(n\_splits=5, shuffle=True, random\_state=42)}；2D 网格 $160\times 120$，3D 网格 $11\times 15\times 11$。
 \end{itemize}
-在仓库根目录运行以下三条命令即可端到端复现（实测 \code{main.py --completed} 退出码 \code{0}，\code{Unfinished plotting calls: 0}，生成 \code{outputs/} 全部 9 项文件与 \code{evidence/} 指标；报告可在 \code{report/} 目录用 XeLaTeX 编译两次或 Tectonic 生成）：
+在仓库根目录运行以下四条命令即可端到端复现并校验（实测 \code{main.py --completed} 退出码 \code{0}、\code{Unfinished plotting calls: 0}，\code{unittest} 7/7 通过；报告可在 \code{report/} 目录用 XeLaTeX 编译两次或 Tectonic 生成）：
 \begin{verbatim}
 python -m pip install -r requirements.txt
 python main.py --completed
 python run_extensions.py
+python -m unittest discover -v
 \end{verbatim}
 
 % ============================================================
@@ -330,13 +332,55 @@ Epoch & 0 & 1 & 15 & 50 & 100 & 130 (峰值) & 171 (峰值末) & 300 (终态) \\
 \item \textbf{LaTeX 编译与排版核对}：初版报告使用 Tectonic 编译时曾遇到 \code{\textbackslash detokenize} 与已转义下划线叠加输出字面反斜杠、\code{\textbackslash centerline} 后误加换行符报错、以及表格宽度溢出 17.9 pt 等问题；修正宏定义并逐页渲染 PDF 截图核对后，消除全部溢出与跨页留白。
 \end{enumerate}
 
-\subsection{局限性讨论与后续改进方向}
-以下四方面局限仍值得深入讨论与后续改进：
+为进一步保证代码鲁棒性与数值正确性，编写了不依赖外部测试框架的单元测试套件 \code{test\_tasks.py}（共 7 项，实测 0.15 s 全部通过），关键检验项与容差标准见表~\ref{tab:unit-tests}。
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{自动化鲁棒性与数值正确性测试结果（\code{python -m unittest discover -v}：7/7 通过）}
+\label{tab:unit-tests}
+\begin{tabular}{@{}llll@{}}
+\toprule
+测试目标 & 检验内容与边界条件 & 判定标准 / 容差 & 实测结果 \\
+\midrule
+2D 区域与概率绘图 & 合法输出带 \code{cm} 标签；错配网格/样本/类别数触发 \code{ValueError} & 异常精确捕获 & 2/2 通过 \\
+3D 平面方程与裁剪 & 裁剪网格全部顶点检验 $|w_2x_2+w_3x_3+w_4x_4+b|$ 及包围盒越界 & 残差 $<10^{-12}$，零越界 & 通过 \\
+3D 边界接口校验 & 合法 3D 输入正常渲染三轴单位；传入 2D 数组触发 \code{ValueError} & 异常精确捕获 & 通过 \\
+反转 \code{classes\_} 抗错 & 构造 \code{classes\_=[2,1]} 模拟模型与原模型比对 1,815 个探针色值 & 最大差 $<10^{-12}$ & 通过 \\
+\code{draw\_frame} 与回放 & 兼容 \code{(W,b)} 元组/字典、拒绝错维权重；全量 301 轮核对 CSV & 最大差 $<10^{-15}$ & 2/2 通过 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{受控消融验证、局限性与改进方向}
+针对第 2 节发现的「随机森林在空白角落产生 \code{setosa} 外推伪影」，为检验\textbf{「限制树深剪枝或换用平滑核模型能否消除外推伪影」}的假设，在 \code{run\_extensions.py} 中固定同一 105/45 划分与 5 折交叉验证，新增校准 RBF-SVM 与剪枝随机森林（\code{max\_depth=3}）进行四模型受控对比，并在无任何真实花朵落入的右下角空白区（$x_3>5.0$ cm 且 $x_4<0.7$ cm，共 1,815 个合成探针，实测样本数为 0）统计被误判为 \code{setosa} 的比例（表~\ref{tab:ablation}）。
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\caption{四模型受控消融实验：分布内泛化、概率误差与右下角空白区（1,815 探针，0 真实样本）外推对比}
+\label{tab:ablation}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+分类器配置 & 验证准确率 & Macro-F1 & 验证 Brier & 5 折交叉验证 & 空白区判 \code{setosa} 率 & 探针 A $(5.0,1.2)$ 概率 \\
+\midrule
+\code{LogisticRegression} ($C=1$) & 91.1\% (41/45) & 0.9107 & 0.1171 & $95.3\% \pm 4.5\%$ & \textbf{0.0\%} (0/1815) & $[0.013,\ \mathbf{0.847},\ 0.140]$ \\
+\code{SVM (RBF, calibrated)} & 91.1\% (41/45) & 0.9107 & 0.1453 & $95.3\% \pm 4.5\%$ & \textbf{0.0\%} (0/1815) & $[0.011,\ \mathbf{0.933},\ 0.055]$ \\
+\code{RandomForest} (默认深) & 95.6\% (43/45) & 0.9556 & 0.0707 & $96.7\% \pm 3.0\%$ & 100.0\% (1815/1815) & $[0.000,\ 0.380,\ \mathbf{0.620}]$ \\
+\code{RandomForest} (\code{max\_depth=3}) & 93.3\% (42/45) & 0.9333 & 0.0805 & $96.7\% \pm 3.0\%$ & 100.0\% (1815/1815) & $[0.000,\ \mathbf{0.526},\ 0.474]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{反直觉实验发现}：剪枝后的 \code{max\_depth=3} 随机森林在保持 5 折交叉验证 $96.7\%\pm 3.0\%$ 的同时平滑了局部交界（将探针 A 从 \code{virginica} 拉回更合理的 \code{versicolor} 0.526），但\textbf{右下角空白区的 \code{setosa} 误判率仍高达 100.0\%（1,815/1,815）}！这证伪了「单纯剪枝即可消除空白区外推」的直觉——根源在于随机森林顶层分裂仅凭单轴阈值 $x_4<0.7$ 就将整个下半平面划给 \code{setosa}，属于轴对齐树模型的结构性归纳偏置；而逻辑回归与 RBF-SVM 的空白区 \code{setosa} 率均为 0.0\%。
+
+综合上述结果，本实验仍存在以下三点局限与改进方向：
 \begin{enumerate}
-\item \textbf{小样本统计方差与特征子集局限}：Iris 总体仅 150 条样本，Task \#1 验证集每错 1 朵即波动 2.22\%；即便补充 5 折交叉验证，两模型标准差仍达 3.0\%--4.5\%。此外，Task \#1 仅用两维花瓣特征、Task \#2/\#3 舍弃了萼片长度 $x_1$ 且未划分留出集。后续可采用重复分层 10 折交叉验证对比四维全特征与二维/三维投影间的信息损失，并对 3D 模型补做留出集可视化检查。
-\item \textbf{对比模型多样性与正则化探究不足}：当前 2D 对比限于默认参数的逻辑回归（$C=1.0$）与未剪枝随机森林，正是未剪枝导致了图~\ref{fig:task1-regions}(b) 交界处的细长锯齿与空白区外推块。后续可系统对比带 RBF 核的 SVM、不同 $C$ 值的逻辑回归以及限制 \code{max\_depth=3} 或 \code{min\_samples\_leaf=5} 的正则化随机森林，观察正则化如何在准确率与空间平滑度间取得平衡。
-\item \textbf{概率校准与分布外检测缺失}：Brier Score 仅衡量了 45 朵分布内验证样本上的概率误差，无法反映图~\ref{fig:task1-probs}(b) 在无数据角落给出的高置信度错误预测。对于需要可靠不确定性估计的场景，可进一步绘制可靠性曲线（Reliability Diagram）、计算期望校准误差（ECE），并结合 Platt Scaling / Isotonic Regression 或密度阈值屏蔽分布外探针区域。
-\item \textbf{静态图像视角受限}：静态 PNG 只能呈现单一三维观察角，读者无法连续查看任意 $x_2$ 截面。由于 \code{tasks.py} 已做到绘图与拟合解耦，后续可低成本迁移至 \code{ipympl} 或 Plotly 交互后端，支持鼠标旋转三维平面并拖动滑块实时刷新切片与概率读数。
+\item \textbf{小样本统计方差与特征投影损失}：Iris 总体仅 150 条样本，Task \#1 验证集每错 1 朵即波动 2.22\%，5 折交叉验证标准差仍达 3.0\%--4.5\%；且 Task \#2/\#3 舍弃了萼片长度 $x_1$。后续可用重复 10 折交叉验证定量比较四维全特征与二维/三维投影的信息损失。
+\item \textbf{分布外概率校准与拒识机制}：表~\ref{tab:ablation} 表明 Brier Score 仅衡量分布内 45 朵花的概率误差，无法惩罚树模型在空白区的高置信误判；后续可引入可靠性曲线（Reliability Diagram）、期望校准误差（ECE）以及基于核密度估计（KDE）的分布外遮罩，对低密度探针自动标灰拒识。
+\item \textbf{静态视角向交互式分析迁移}：当前 PNG 固定了三维观察角，读者无法连续拖动查看任意 $x_2$ 切片；由于 \code{tasks.py} 已做到绘图与拟合完全解耦，后续可低成本迁移至 \code{ipympl} 或 Plotly 后端支持交互旋转与滑块切片。
 \end{enumerate}
 
 % ============================================================

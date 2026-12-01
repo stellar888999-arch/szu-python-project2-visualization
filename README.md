@@ -22,10 +22,12 @@
 python -m pip install -r requirements.txt
 python main.py --completed
 python run_extensions.py
+python -m unittest discover -v
 ```
 
 - `python main.py --completed` 运行原始课程管线并生成全部 6 张核心图（Task #1–#3），若任一必需绘图函数未实现则返回非零退出码；本仓库运行结果为 `Unfinished plotting calls: 0`。
-- `python run_extensions.py` 运行 Task #4 的两项扩展并输出静态图、GIF 动画及统计指标（`evidence/metrics.json`、`evidence/summary.txt`）。
+- `python run_extensions.py` 运行 Task #4 的两项扩展、4 模型对比消融实验并输出静态图、GIF 动画及统计指标（`evidence/metrics.json`、`evidence/summary.txt`）。
+- `python -m unittest discover -v` 运行 [test_tasks.py](test_tasks.py) 中的 7 项鲁棒性与数值正确性测试（异常形状校验、3D 平面方程残差 `< 1e-12`、反转 `classes_=[2, 1]` 索引对齐、301 轮状态回放误差 `< 1e-15`）。
 - 报告编译：进入 `report/` 目录使用 XeLaTeX 编译两次或运行 Tectonic，即可生成 `project2-report.pdf`。
 
 ## 代码结构与产出清单
@@ -34,7 +36,8 @@ python run_extensions.py
 | --- | --- |
 | `main.py` | 课程提供的数据划分、模型拟合与绘图调度入口（保持原样，未修改接口） |
 | `tasks.py` | 绘图实现模块：TODO A `plot_regions`、TODO B `plot_probabilities`、TODO C `plot_boundary_3d`、TODO D `plot_probability_3d`、可选钩子 `draw_frame`，以及 Task #4 扩展函数 `plot_boundary_probability_overlay_3d` 与 `plot_probability_slices_2d` |
-| `run_extensions.py` | Task #4 扩展与指标导出脚本（离线回放保存状态、生成 GIF 与 3D 叠加/切片图、计算 5 折交叉验证并导出 `evidence/`） |
+| `run_extensions.py` | Task #4 扩展、4 模型对比消融与指标导出脚本（离线回放、GIF、3D 叠加/切片、5 折 CV 并导出 `evidence/`） |
+| `test_tasks.py` | 7 项自动化鲁棒性与数值校验单元测试（标准库 `unittest`，无额外依赖） |
 | `requirements.txt` | Python 依赖清单 |
 | `data/` | 课程随包的 `learning_states.npz` 与 `learning_history.csv` |
 | `task-sources/` | 课程原始任务讲义 PDF（`Task-1.pdf` – `Task-4.pdf`） |

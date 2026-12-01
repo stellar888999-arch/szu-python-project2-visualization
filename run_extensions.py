@@ -23,6 +23,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.datasets import load_iris
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
@@ -30,6 +31,7 @@ from sklearn.metrics import confusion_matrix, f1_score
 from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
 
 from tasks import (
     draw_frame,
@@ -322,6 +324,36 @@ def collect_metrics(
     peak_val = float(val_acc.max())
     peak_epochs = epochs[np.isclose(val_acc, peak_val)]
 
+    # Controlled 4-model ablation: generalization vs empty-corner OOD extrapolation (x3 > 5.0, x4 < 0.7)
+    xx_ab, yy_ab = np.meshgrid(np.linspace(0.6, 7.3, 160), np.linspace(-0.1, 2.8, 120))
+    grid_ab = np.c_[xx_ab.ravel(), yy_ab.ravel()]
+    ood_mask = (grid_ab[:, 0] > 5.0) & (grid_ab[:, 1] < 0.7)
+    ablation_2d = {}
+    for ab_name, ab_factory in [
+        ("logistic_c1", lambda: LogisticRegression(max_iter=500)),
+        ("svm_rbf", lambda: CalibratedClassifierCV(SVC(kernel="rbf"), ensemble=False)),
+        ("forest_default", lambda: RandomForestClassifier(n_estimators=100, random_state=42)),
+        ("forest_depth3", lambda: RandomForestClassifier(n_estimators=100, max_depth=3, random_state=42)),
+    ]:
+        ab_model = ab_factory().fit(scaler.transform(X[train_idx]), y[train_idx])
+        ab_vp = ab_model.predict(scaler.transform(X[val_idx]))
+        ab_vpr = ab_model.predict_proba(scaler.transform(X[val_idx]))
+        ab_brier = float(np.mean(np.sum((ab_vpr - np.eye(len(iris_names))[y[val_idx]]) ** 2, axis=1)))
+        ab_cv = cross_val_score(make_pipeline(StandardScaler(), ab_factory()), X, y, cv=cv)
+        ab_ood_pred = ab_model.predict(scaler.transform(grid_ab[ood_mask]))
+        ab_pA = ab_model.predict_proba(scaler.transform([[5.0, 1.2]]))[0]
+        ablation_2d[ab_name] = {
+            "val_accuracy": round(float((ab_vp == y[val_idx]).mean()), 6),
+            "val_correct": int((ab_vp == y[val_idx]).sum()),
+            "val_macro_f1": round(float(f1_score(y[val_idx], ab_vp, average="macro")), 4),
+            "val_multiclass_brier": round(ab_brier, 4),
+            "cv5_mean": round(float(ab_cv.mean()), 6),
+            "cv5_std": round(float(ab_cv.std()), 6),
+            "ood_empty_corner_probes": int(ood_mask.sum()),
+            "ood_setosa_rate": round(float((ab_ood_pred == 0).mean()), 4),
+            "probe_A_probs": [round(float(v), 3) for v in ab_pA],
+        }
+
     return {
         "split": {
             "train_total": int(len(train_idx)),
@@ -330,6 +362,7 @@ def collect_metrics(
             "val_per_class": np.bincount(y[val_idx]).tolist(),
         },
         "models_2d": models_summary,
+        "ablation_2d": ablation_2d,
         "binary_3d": {
             "classes": [int(c) for c in model3.classes_],
             "coef_w2_w3_w4": [round(w2, 6), round(w3, 6), round(w4, 6)],
