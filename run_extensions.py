@@ -26,7 +26,7 @@ from PIL import Image
 from sklearn.datasets import load_iris
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import confusion_matrix
+from sklearn.metrics import confusion_matrix, f1_score
 from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -273,6 +273,9 @@ def collect_metrics(
                 }
             )
         probe_a = model.predict_proba(scaler.transform([[5.0, 1.2]]))[0]
+        y_val_oh = np.eye(len(iris_names))[y[val_idx]]
+        brier_val = float(np.mean(np.sum((va_prob - y_val_oh) ** 2, axis=1)))
+        f1_per_class = f1_score(y[val_idx], va_pred, average=None)
         models_summary[name] = {
             "train_correct": int((tr_pred == y[train_idx]).sum()),
             "train_total": int(len(train_idx)),
@@ -280,6 +283,9 @@ def collect_metrics(
             "val_correct": int((va_pred == y[val_idx]).sum()),
             "val_total": int(len(val_idx)),
             "val_accuracy": round(float((va_pred == y[val_idx]).mean()), 6),
+            "val_macro_f1": round(float(f1_score(y[val_idx], va_pred, average="macro")), 6),
+            "val_per_class_f1": [round(float(v), 4) for v in f1_per_class],
+            "val_multiclass_brier": round(brier_val, 4),
             "cv5_mean": round(float(cv_scores.mean()), 6),
             "cv5_std": round(float(cv_scores.std()), 6),
             "cv5_scores": [round(float(s), 6) for s in cv_scores],
@@ -293,6 +299,7 @@ def collect_metrics(
     b3 = float(model3.intercept_[0])
     p3 = model3.predict_proba(X3)
     pred3 = model3.predict(X3)
+    cv3_scores = cross_val_score(LogisticRegression(max_iter=1000), X3, y3, cv=cv)
     idx3 = np.where(mask3)[0]
     errors_3d = []
     for pos in np.where(pred3 != y3)[0]:
@@ -331,6 +338,10 @@ def collect_metrics(
             "in_sample_correct": int((pred3 == y3).sum()),
             "in_sample_total": int(len(y3)),
             "in_sample_accuracy": round(float((pred3 == y3).mean()), 6),
+            "in_sample_confusion_matrix": confusion_matrix(y3, pred3).tolist(),
+            "cv5_mean": round(float(cv3_scores.mean()), 6),
+            "cv5_std": round(float(cv3_scores.std()), 6),
+            "cv5_scores": [round(float(s), 6) for s in cv3_scores],
             "in_sample_errors": errors_3d,
         },
         "saved_states_replay": {
@@ -344,7 +355,7 @@ def collect_metrics(
                     "train_accuracy": round(float(train_acc[ep]), 6),
                     "val_accuracy": round(float(val_acc[ep]), 6),
                 }
-                for ep in (0, 1, 15, 130, 300)
+                for ep in (0, 1, 15, 50, 100, 130, 171, 300)
             },
         },
     }
@@ -394,9 +405,9 @@ def main() -> None:
 
     summary_lines = [
         "=== Project 2 Verification Summary ===",
-        f"2D Logistic Regression: train {metrics['models_2d']['logistic']['train_correct']}/105, val {metrics['models_2d']['logistic']['val_correct']}/45 ({metrics['models_2d']['logistic']['val_accuracy']*100:.1f}%), 5-fold CV {metrics['models_2d']['logistic']['cv5_mean']*100:.1f}% +/- {metrics['models_2d']['logistic']['cv5_std']*100:.1f}%",
-        f"2D Random Forest:       train {metrics['models_2d']['forest']['train_correct']}/105, val {metrics['models_2d']['forest']['val_correct']}/45 ({metrics['models_2d']['forest']['val_accuracy']*100:.1f}%), 5-fold CV {metrics['models_2d']['forest']['cv5_mean']*100:.1f}% +/- {metrics['models_2d']['forest']['cv5_std']*100:.1f}%",
-        f"3D Binary Logistic:     in-sample {metrics['binary_3d']['in_sample_correct']}/100 ({metrics['binary_3d']['in_sample_accuracy']*100:.1f}%), w={metrics['binary_3d']['coef_w2_w3_w4']}, b={metrics['binary_3d']['intercept_b']}",
+        f"2D Logistic Regression: train {metrics['models_2d']['logistic']['train_correct']}/105, val {metrics['models_2d']['logistic']['val_correct']}/45 ({metrics['models_2d']['logistic']['val_accuracy']*100:.1f}%), macro-F1 {metrics['models_2d']['logistic']['val_macro_f1']:.4f}, Brier {metrics['models_2d']['logistic']['val_multiclass_brier']:.4f}, 5-fold CV {metrics['models_2d']['logistic']['cv5_mean']*100:.1f}% +/- {metrics['models_2d']['logistic']['cv5_std']*100:.1f}%",
+        f"2D Random Forest:       train {metrics['models_2d']['forest']['train_correct']}/105, val {metrics['models_2d']['forest']['val_correct']}/45 ({metrics['models_2d']['forest']['val_accuracy']*100:.1f}%), macro-F1 {metrics['models_2d']['forest']['val_macro_f1']:.4f}, Brier {metrics['models_2d']['forest']['val_multiclass_brier']:.4f}, 5-fold CV {metrics['models_2d']['forest']['cv5_mean']*100:.1f}% +/- {metrics['models_2d']['forest']['cv5_std']*100:.1f}%",
+        f"3D Binary Logistic:     in-sample {metrics['binary_3d']['in_sample_correct']}/100 ({metrics['binary_3d']['in_sample_accuracy']*100:.1f}%), 5-fold CV {metrics['binary_3d']['cv5_mean']*100:.1f}% +/- {metrics['binary_3d']['cv5_std']*100:.1f}%, w={metrics['binary_3d']['coef_w2_w3_w4']}, b={metrics['binary_3d']['intercept_b']}",
         f"Saved-state replay diff vs CSV: train={metrics['saved_states_replay']['max_train_acc_diff_vs_csv']:.2e}, val={metrics['saved_states_replay']['max_val_acc_diff_vs_csv']:.2e}",
         f"Saved outputs: {replay_png}, {replay_gif} ({n_frames} frames), {overlay_png}",
     ]
