@@ -4,6 +4,8 @@
 
 实验报告位于 [output/pdf/project2-report.pdf](output/pdf/project2-report.pdf)，LaTeX 源码见 [report/main.tex](report/main.tex)。
 
+课程任务讲义见 [Task 1](task-sources/Task-1.pdf)、[Task 2](task-sources/Task-2.pdf)、[Task 3](task-sources/Task-3.pdf) 与 [Task 4](task-sources/Task-4.pdf)。实验数值见 [结果摘要](evidence/summary.txt) 和 [完整指标](evidence/metrics.json)。
+
 ## 环境与数据
 
 实测运行环境为 Windows 11 (x64)、Python 3.12.10、NumPy 2.2.6、Matplotlib 3.11.1、scikit-learn 1.9.1 和 Pillow 12.3.0。
@@ -15,19 +17,59 @@
 
 ## 运行与复现
 
-在项目根目录 `project2-visualization-student` 下运行：
+安装 Python 3.12 后，在 Windows PowerShell 中按以下步骤创建虚拟环境并运行。若已下载并解压项目，从仓库根目录执行 `python -m venv .venv` 起的命令即可。
 
 ```powershell
-python -m pip install -r requirements.txt
-python main.py --completed
-python run_extensions.py
-python -m unittest discover -v
+git clone https://github.com/stellar888999-arch/szu-python-project2-visualization.git
+cd szu-python-project2-visualization
+python -m venv .venv
+$projectPython = '.\.venv\Scripts\python.exe'
+& $projectPython -m pip install -r requirements.txt
+& $projectPython main.py --completed
+& $projectPython run_extensions.py
+& $projectPython -m unittest discover -v
 ```
 
 - `python main.py --completed` 运行课程管线并生成全部 6 张核心图（Task #1 至 #3）；实测退出码为 `0`，输出 `Unfinished plotting calls: 0`。
 - `python run_extensions.py` 运行 Task #4 的两项扩展和四模型对比消融实验，输出静态图、GIF 动画及统计指标（`evidence/metrics.json`、`evidence/summary.txt`）。
 - `python -m unittest discover -v` 运行 [test_tasks.py](test_tasks.py) 中的 8 项测试，检查异常形状报错、3D 平面方程残差（`< 1e-12`）、近垂直平面（$w_4\approx 0$）按最大系数轴求解、反转 `classes_=[2, 1]` 时的概率列对齐，以及 301 轮状态回放与 CSV 的误差（`< 1e-15`）。
-- 进入 `report/` 目录用 XeLaTeX 编译两次或运行 Tectonic，可重新生成 `project2-report.pdf`。
+
+### 核对实验输出
+
+默认命令会更新 `outputs/` 和 `evidence/`。如需保留仓库附带的结果，可输出到 `tmp/` 下再比较指标。下面的命令输出 `True` 表示两份 JSON 的数值和结构一致。跨依赖版本运行时，图像渲染和部分小数可能变化，可对照上面的实测版本与结果摘要逐项检查。
+
+```powershell
+& $projectPython main.py --completed --out tmp/reproduction/outputs
+& $projectPython run_extensions.py --out tmp/reproduction/outputs --evidence tmp/reproduction/evidence
+@'
+import json
+from pathlib import Path
+
+recorded = json.loads(Path("evidence/metrics.json").read_text(encoding="utf-8"))
+reproduced = json.loads(Path("tmp/reproduction/evidence/metrics.json").read_text(encoding="utf-8"))
+print(recorded == reproduced)
+'@ | & $projectPython -
+```
+
+如需按实测版本安装，可在新虚拟环境中用下面的命令代替默认安装命令。SciPy 是 scikit-learn 的传递依赖，此处一并列出实测版本。
+
+```powershell
+& $projectPython -m pip install numpy==2.2.6 matplotlib==3.11.1 scikit-learn==1.9.1 Pillow==12.3.0 scipy==1.18.0
+& $projectPython -m pip check
+```
+
+### 编译实验报告
+
+用仓库附带的 `outputs/` 图片即可编译报告。若要编入最新生成的图片，先按默认路径运行两条绘图命令。报告使用 `Noto Serif CJK SC`，缺少该字体时使用 `SimSun`（宋体）。安装 Tectonic 后，从项目根目录执行以下命令，生成 `report/build/main.pdf`。
+
+```powershell
+Push-Location report
+New-Item -ItemType Directory -Force build | Out-Null
+tectonic --outdir build main.tex
+Pop-Location
+```
+
+使用装有 `xeCJK` 等宏包的 XeLaTeX 环境时，将上面的 `tectonic` 命令替换为 `xelatex -interaction=nonstopmode -halt-on-error -output-directory=build main.tex`，连续执行两次。
 
 ## 文件结构
 
@@ -36,7 +78,7 @@ python -m unittest discover -v
 | `main.py` | 课程提供的数据划分、模型拟合与绘图调度入口（保持原样，未修改） |
 | `tasks.py` | 绘图函数模块：TODO A `plot_regions`、TODO B `plot_probabilities`、TODO C `plot_boundary_3d`、TODO D `plot_probability_3d`、可选钩子 `draw_frame`，以及 `plot_boundary_probability_overlay_3d` 和 `plot_probability_slices_2d` |
 | `run_extensions.py` | Task #4 扩展、四模型消融与指标导出脚本（生成回放图、GIF、3D 叠加切片图、5 折 CV 及 `evidence/`） |
-| `test_tasks.py` | 8 项鲁棒性与数值校验测试（仅用标准库 `unittest`） |
+| `test_tasks.py` | 8 项鲁棒性与数值校验测试，使用标准库 `unittest` 作为测试框架 |
 | `requirements.txt` | Python 依赖清单 |
 | `data/` | 课程随包的 `learning_states.npz` 与 `learning_history.csv` |
 | `task-sources/` | 课程原始任务讲义 PDF（`Task-1.pdf` 至 `Task-4.pdf`） |
@@ -45,12 +87,25 @@ python -m unittest discover -v
 | `report/` | 深圳大学实验报告 LaTeX 源码 `main.tex` |
 | `output/pdf/project2-report.pdf` | 编译好的实验报告 PDF |
 
+### 任务与输出文件
+
+| 任务 | 实现 | 结果文件 |
+| --- | --- | --- |
+| 1 | `plot_regions` 绘制决策区域，`plot_probabilities` 绘制各类别概率 | [逻辑回归区域](outputs/logistic_regions.png)、[随机森林区域](outputs/forest_regions.png)、[逻辑回归概率](outputs/logistic_probabilities.png)、[随机森林概率](outputs/forest_probabilities.png) |
+| 2 | `plot_boundary_3d` 绘制二分类决策平面及样本 | [三维决策平面](outputs/boundary_3d.png) |
+| 3 | `plot_probability_3d` 绘制合成网格上预测为 `virginica` 的概率 | [三维概率探针](outputs/probability_3d.png) |
+| 4 | `draw_frame` 绘制回放帧，`run_extensions.py` 组织回放、三维叠加、固定萼片宽切片和四模型对比 | [回放汇总](outputs/ext_learning_replay.png)、[32 帧动画](outputs/ext_learning_replay.gif)、[三维叠加与切片](outputs/ext_3d_overlay_and_slices.png)、[完整指标](evidence/metrics.json) |
+
+通过 `git log --oneline --reverse` 可查看从课程起始代码到各项绘图实现、扩展、测试和报告的提交记录。
+
 ## 主要结果与图像
 
 ### Task #1：2D 决策区域与三类概率
 
 - `LogisticRegression`：训练 98.1%（103/105），验证 91.1%（41/45，Macro-F1 `0.9107`，Brier `0.1171`），5 折交叉验证 95.3% ± 4.5%，边界为全局直线。
 - `RandomForestClassifier`：训练 99.0%（104/105），验证 95.6%（43/45，Macro-F1 `0.9556`，Brier `0.0707`），5 折交叉验证 96.7% ± 3.0%；在无观测样本覆盖的右下角区域（$x_3>5.0$ cm 且 $x_4<0.7$ cm，1,815 个探针）将全部探针预测为 `setosa`（100.0%），限制树深 `max_depth=3` 后这一外推行为仍然存在。
+
+这里的二维外推探针没有真实标签，用来比较模型在缺少样本覆盖区域的预测倾向。同一区域内，逻辑回归与 RBF SVM 预测为 `setosa` 的比例均为 0%。
 
 | Logistic Regression 决策区域 | Random Forest 决策区域 |
 | :---: | :---: |
@@ -68,6 +123,8 @@ Random Forest 三类概率图（0 到 1 固定色阶）：
 
 - 拟合平面为 $-0.6069\,x_2 + 2.7950\,x_3 + 2.4374\,x_4 - 15.9804 = 0$，即 $x_4 = 0.2490\,x_2 - 1.1467\,x_3 + 6.5563$；在 $(x_2, x_3) = (3.00, 5.00)$ 处 $x_4 = 1.5698\text{ cm}$。
 - 100 条样本的样本内拟合正确率为 97.0%（97/100，混淆矩阵 `[[48, 2], [1, 49]]`，误判 `#77`、`#83`、`#106`），5 折分层交叉验证为 95.0% ± 4.5%。
+
+Task 3 使用三维规则网格，以颜色表示 $P(\text{virginica})$。该网格与 Task 1 的二维外推探针分别生成。
 
 | Task #2：3D 线性决策平面 | Task #3：1,815 点 3D 概率探针网格 |
 | :---: | :---: |
