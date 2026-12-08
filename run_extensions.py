@@ -120,20 +120,21 @@ def build_learning_replay_figure(
             xy=(ep, val_acc[ep] * 100.0),
             xytext=(offset_x, offset_y),
             textcoords="offset points",
-            fontsize=8.5,
+            fontsize=10,
             color="#2B2D42",
-            bbox={"boxstyle": "round,pad=0.2", "fc": "white", "ec": "#ADB5BD", "alpha": 0.9},
+            bbox={"boxstyle": "round,pad=0.22", "fc": "white", "ec": "#ADB5BD", "alpha": 0.92},
         )
 
     ax_curve.set_xlim(-3, int(epochs[-1]) + 5)
     ax_curve.set_ylim(20, 104)
-    ax_curve.set_xlabel("Epoch (saved checkpoint index)")
-    ax_curve.set_ylabel("Classification accuracy (%)")
-    ax_curve.set_title("Saved-state learning trajectory: boundary evolution and late-epoch validation drift", fontsize=11)
+    ax_curve.set_xlabel("Epoch (saved checkpoint index)", fontsize=11)
+    ax_curve.set_ylabel("Classification accuracy (%)", fontsize=11)
+    ax_curve.set_title("Saved-state learning trajectory: boundary evolution and late-epoch validation drift", fontsize=12)
+    ax_curve.tick_params(labelsize=10)
     ax_curve.grid(True, linestyle=":", linewidth=0.6, alpha=0.45)
     ax_curve.spines["top"].set_visible(False)
     ax_curve.spines["right"].set_visible(False)
-    ax_curve.legend(loc="lower right", frameon=True, framealpha=0.92, fontsize=9)
+    ax_curve.legend(loc="lower right", frameon=True, framealpha=0.92, fontsize=10)
 
     fig.savefig(out_path, dpi=180)
     plt.close(fig)
@@ -223,9 +224,10 @@ def build_3d_overlay_and_slices_figure(out_path: Path, model3, X3: np.ndarray, y
     for ax in slice_axes[:-1]:
         ax.set_xlabel("")
 
-    cbar_ax = fig.add_axes([0.93, 0.14, 0.016, 0.72])
+    cbar_ax = fig.add_axes([0.925, 0.14, 0.016, 0.72])
     cbar = fig.colorbar(last_cf, cax=cbar_ax, ticks=[0.0, 0.25, 0.5, 0.75, 1.0])
-    cbar.set_label("$P(\\mathrm{virginica})$ (shared 0–1 scale)", fontsize=10)
+    cbar.set_label("$P(\\mathrm{virginica})$ (shared 0–1 scale)", fontsize=11)
+    cbar.ax.tick_params(labelsize=9.5)
 
     fig.savefig(out_path, dpi=180)
     plt.close(fig)

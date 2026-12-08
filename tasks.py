@@ -107,23 +107,24 @@ def plot_regions(ax, xx, yy, region, X, y):
         ax.annotate(
             f"#133 (5.1, 1.5)\ntrue: virginica\npred: {pred_label}",
             xy=(p133[0], p133[1]),
-            xytext=(5.48, 0.72),
-            fontsize=8.2,
+            xytext=(5.38, 0.68),
+            fontsize=9.5,
             color="#2B2D42",
-            bbox={"boxstyle": "round,pad=0.28", "fc": "white", "ec": "#D62828", "lw": 0.9, "alpha": 0.94},
-            arrowprops={"arrowstyle": "->", "color": "#D62828", "lw": 1.2, "shrinkA": 0, "shrinkB": 5},
+            bbox={"boxstyle": "round,pad=0.30", "fc": "white", "ec": "#D62828", "lw": 1.0, "alpha": 0.95},
+            arrowprops={"arrowstyle": "->", "color": "#D62828", "lw": 1.4, "shrinkA": 0, "shrinkB": 5},
             zorder=5,
         )
 
     ax.set_xlim(float(xx_arr.min()), float(xx_arr.max()))
     ax.set_ylim(float(yy_arr.min()), float(yy_arr.max()))
-    ax.set_xlabel("Petal length $x_3$ (cm)")
-    ax.set_ylabel("Petal width $x_4$ (cm)")
-    ax.set_title("Predicted decision regions and observed species")
+    ax.set_xlabel("Petal length $x_3$ (cm)", fontsize=11)
+    ax.set_ylabel("Petal width $x_4$ (cm)", fontsize=11)
+    ax.set_title("Predicted decision regions and observed species", fontsize=12)
+    ax.tick_params(labelsize=10)
     ax.grid(True, linestyle=":", linewidth=0.6, alpha=0.35, zorder=0)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    ax.legend(title="Observed species", loc="upper left", frameon=True, framealpha=0.92, fontsize=9)
+    ax.legend(title="Observed species", title_fontsize=10, loc="upper left", frameon=True, framealpha=0.92, fontsize=9.5)
     return ax
 
 
@@ -174,12 +175,13 @@ def plot_probabilities(axes, xx, yy, probabilities, class_names):
 
         ax.set_xlim(float(xx_arr.min()), float(xx_arr.max()))
         ax.set_ylim(float(yy_arr.min()), float(yy_arr.max()))
-        ax.set_xlabel("Petal length $x_3$ (cm)")
-        ax.set_ylabel("Petal width $x_4$ (cm)")
-        ax.set_title(f"$P(\\mathrm{{{name}}})$")
+        ax.set_xlabel("Petal length $x_3$ (cm)", fontsize=10.5)
+        ax.set_ylabel("Petal width $x_4$ (cm)", fontsize=10.5)
+        ax.set_title(f"$P(\\mathrm{{{name}}})$", fontsize=12)
+        ax.tick_params(labelsize=9.5)
         cbar = ax.figure.colorbar(cf, ax=ax, ticks=ticks, pad=0.02, shrink=0.92)
-        cbar.set_label("Predicted probability", fontsize=9)
-        cbar.ax.tick_params(labelsize=8)
+        cbar.set_label("Predicted probability", fontsize=10)
+        cbar.ax.tick_params(labelsize=9)
 
     return axes_list
 
@@ -273,10 +275,11 @@ def _style_3d_axes(
     ax.set_xticks([2.0, 2.5, 3.0, 3.5])
     ax.set_yticks([3.0, 4.0, 5.0, 6.0, 7.0])
     ax.set_zticks([1.0, 1.4, 1.8, 2.2, 2.6])
-    ax.set_xlabel("Sepal width $x_2$ (cm)", labelpad=8)
-    ax.set_ylabel("Petal length $x_3$ (cm)", labelpad=8)
-    ax.set_zlabel("Petal width $x_4$ (cm)", labelpad=9)
-    ax.set_title(title, pad=10)
+    ax.set_xlabel("Sepal width $x_2$ (cm)", labelpad=9, fontsize=11)
+    ax.set_ylabel("Petal length $x_3$ (cm)", labelpad=9, fontsize=11)
+    ax.set_zlabel("Petal width $x_4$ (cm)", labelpad=10, fontsize=11)
+    ax.tick_params(labelsize=9.5)
+    ax.set_title(title, pad=10, fontsize=12)
     ax.view_init(elev=VIEW_3D_ELEV, azim=VIEW_3D_AZIM)
     ax.xaxis.pane.fill = False
     ax.yaxis.pane.fill = False
@@ -334,7 +337,7 @@ def plot_boundary_3d(ax, model, X, y):
     )
 
     _style_3d_axes(ax, bounds, "3D binary logistic decision plane ($P(\\mathrm{virginica}) = 0.5$)")
-    ax.legend(handles=handles, loc="upper left", frameon=True, framealpha=0.92, fontsize=9)
+    ax.legend(handles=handles, loc="upper left", frameon=True, framealpha=0.92, fontsize=10)
     return ax
 
 
@@ -396,15 +399,16 @@ def plot_probability_3d(ax, model, X, y):
             )
 
     _style_3d_axes(ax, bounds, "$P(\\mathrm{virginica})$ across the 3D probe grid")
-    ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=9)
+    ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=10)
     cbar = ax.figure.colorbar(
         probe_sc,
         ax=ax,
         ticks=[0.0, 0.25, 0.5, 0.75, 1.0],
         shrink=0.72,
-        pad=0.13,
+        pad=0.14,
     )
-    cbar.set_label("$P(\\mathrm{virginica})$ at probe", fontsize=10)
+    cbar.set_label("$P(\\mathrm{virginica})$ at probe", fontsize=11)
+    cbar.ax.tick_params(labelsize=9.5)
     cbar.mappable.set_clim(0.0, 1.0)
     cbar.solids.set_alpha(0.95)
     return ax
@@ -494,7 +498,7 @@ def plot_boundary_probability_overlay_3d(ax, model, X, y):
     )
 
     _style_3d_axes(ax, bounds, "3D overlay: decision plane, probes & fit errors")
-    ax.legend(handles=handles, loc="upper left", frameon=True, framealpha=0.92, fontsize=8.5)
+    ax.legend(handles=handles, loc="upper left", frameon=True, framealpha=0.92, fontsize=9.5)
     return probe_sc
 
 
@@ -548,13 +552,13 @@ def plot_probability_slices_2d(axes, model, X, y, x2_values=(2.4, 3.0, 3.6), ban
         x4_at_5 = -(w2 * float(x2_fixed) + w3 * 5.0 + b) / w4
         ax.set_title(
             f"Slice $x_2 = {x2_fixed:.1f}$ cm  ($x_4|_{{x_3=5}} = {x4_at_5:.2f}$ cm, $n={int(near.sum())}$)",
-            fontsize=9.5,
+            fontsize=11,
         )
         ax.set_xlim(x3_lo, x3_hi)
         ax.set_ylim(x4_lo, x4_hi)
-        ax.set_xlabel("Petal length $x_3$ (cm)", fontsize=9)
-        ax.set_ylabel("Petal width $x_4$ (cm)", fontsize=9)
-        ax.tick_params(labelsize=8.5)
+        ax.set_xlabel("Petal length $x_3$ (cm)", fontsize=10.5)
+        ax.set_ylabel("Petal width $x_4$ (cm)", fontsize=10.5)
+        ax.tick_params(labelsize=9.5)
 
     return last_cf
 
@@ -669,21 +673,22 @@ def draw_frame(ax, state, grid, shape, X, y):
 
     ax.set_xlim(float(xx.min()), float(xx.max()))
     ax.set_ylim(float(yy.min()), float(yy.max()))
-    ax.set_xlabel("Petal length $x_3$ (cm)")
-    ax.set_ylabel("Petal width $x_4$ (cm)")
+    ax.set_xlabel("Petal length $x_3$ (cm)", fontsize=10.5)
+    ax.set_ylabel("Petal width $x_4$ (cm)", fontsize=10.5)
+    ax.tick_params(labelsize=9.5)
     if epoch is not None and train_acc is not None and val_acc is not None:
         ax.set_title(
-            f"Epoch {int(epoch)}  (Train {train_acc * 100:.1f}%, Val {val_acc * 100:.1f}%)",
-            fontsize=10,
+            f"Epoch {int(epoch)} (Tr {train_acc * 100:.1f}%, Val {val_acc * 100:.1f}%)",
+            fontsize=10.8,
         )
     elif epoch is not None:
-        ax.set_title(f"Epoch {int(epoch)}", fontsize=10)
+        ax.set_title(f"Epoch {int(epoch)}", fontsize=11)
     else:
-        ax.set_title("Saved linear classifier state", fontsize=10)
+        ax.set_title("Saved linear classifier state", fontsize=11)
 
     ax.grid(True, linestyle=":", linewidth=0.5, alpha=0.32, zorder=0)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     if show_legend:
-        ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=8)
+        ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=9)
     return ax
