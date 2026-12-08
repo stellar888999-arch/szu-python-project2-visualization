@@ -38,6 +38,15 @@ class _ReversedBinaryModel:
         return self._base.predict_proba(X)[:, ::-1]
 
 
+class _NearVerticalBinaryModel:
+    """Mock binary linear model whose x4 coefficient is zero/near-zero."""
+
+    def __init__(self, w, b):
+        self.classes_ = np.array([1, 2])
+        self.coef_ = np.array([w], dtype=float)
+        self.intercept_ = np.array([b], dtype=float)
+
+
 class TestProject2Tasks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -98,6 +107,28 @@ class TestProject2Tasks(unittest.TestCase):
         for vals, (lo, hi) in zip((x2_g[valid], x3_g[valid], x4_g[valid]), bounds):
             self.assertGreaterEqual(float(vals.min()), lo - 1e-9)
             self.assertLessEqual(float(vals.max()), hi + 1e-9)
+
+    def test_3d_near_vertical_plane_solves_along_largest_axis(self):
+        bounds = _compute_3d_bounds(self.X3)
+        for w, b in (
+            ([0.2, 2.5, 0.0], -13.1),
+            ([0.0, 2.5, 1e-14], -12.5),
+        ):
+            mock = _NearVerticalBinaryModel(w, b)
+            x2_g, x3_g, x4_g = _build_clipped_plane_grid(mock, bounds)
+            valid = ~np.isnan(x2_g)
+            self.assertTrue(np.any(valid))
+            residual = np.abs(w[0] * x2_g[valid] + w[1] * x3_g[valid] + w[2] * x4_g[valid] + b)
+            self.assertLess(float(residual.max()), 1e-12)
+            for vals, (lo, hi) in zip((x2_g[valid], x3_g[valid], x4_g[valid]), bounds):
+                self.assertGreaterEqual(float(vals.min()), lo - 1e-9)
+                self.assertLessEqual(float(vals.max()), hi + 1e-9)
+            fig = plt.figure()
+            ax = fig.add_subplot(projection="3d")
+            try:
+                plot_boundary_3d(ax, mock, self.X3, self.y3)
+            finally:
+                plt.close(fig)
 
     def test_plot_boundary_3d_renders_and_validates(self):
         fig = plt.figure()

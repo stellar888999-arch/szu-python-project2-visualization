@@ -87,6 +87,34 @@ def plot_regions(ax, xx, yy, region, X, y):
                 zorder=3,
             )
 
+    # Annotate validation case #133 (5.1, 1.5; true virginica) on the standard Iris dataset
+    # so readers can directly inspect which side of each classifier's boundary it falls on.
+    if len(X_arr) == 150 and np.allclose(X_arr[133], [5.1, 1.5], atol=1e-6) and int(y_arr[133]) == 2:
+        p133 = X_arr[133]
+        dist2 = (xx_arr - p133[0]) ** 2 + (yy_arr - p133[1]) ** 2
+        pred_133 = int(region_arr.ravel()[int(np.argmin(dist2))])
+        pred_label = SPECIES_NAMES[pred_133] if 0 <= pred_133 < len(SPECIES_NAMES) else str(pred_133)
+        ax.scatter(
+            [p133[0]],
+            [p133[1]],
+            facecolors="none",
+            edgecolors="#D62828",
+            s=120,
+            linewidths=1.7,
+            zorder=4,
+            label="val case #133",
+        )
+        ax.annotate(
+            f"#133 (5.1, 1.5)\ntrue: virginica\npred: {pred_label}",
+            xy=(p133[0], p133[1]),
+            xytext=(5.48, 0.72),
+            fontsize=8.2,
+            color="#2B2D42",
+            bbox={"boxstyle": "round,pad=0.28", "fc": "white", "ec": "#D62828", "lw": 0.9, "alpha": 0.94},
+            arrowprops={"arrowstyle": "->", "color": "#D62828", "lw": 1.2, "shrinkA": 0, "shrinkB": 5},
+            zorder=5,
+        )
+
     ax.set_xlim(float(xx_arr.min()), float(xx_arr.max()))
     ax.set_ylim(float(yy_arr.min()), float(yy_arr.max()))
     ax.set_xlabel("Petal length $x_3$ (cm)")
@@ -186,38 +214,50 @@ def _build_clipped_plane_grid(
     n_u: int = 25,
     n_v: int = 25,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Compute a smooth parametric mesh for w2*x2 + w3*x3 + w4*x4 + b = 0 clipped to bounds."""
-    w2, w3, w4 = np.asarray(model.coef_[0], dtype=float)
+    """Compute a smooth parametric mesh for w2*x2 + w3*x3 + w4*x4 + b = 0 clipped to bounds.
+
+    Solves along the axis with the largest |w_k| so near-vertical planes (e.g. w4 ~= 0)
+    remain numerically stable and stay strictly inside the 3D bounding box.
+    """
+    w = np.asarray(model.coef_[0], dtype=float)
+    if w.shape != (3,):
+        raise ValueError(f"Expected 3 linear coefficients, got shape {w.shape}.")
     b = float(model.intercept_[0])
-    if abs(w4) < 1e-12:
-        raise ValueError("Decision plane is nearly vertical in x4 (|w4| < 1e-12).")
 
-    (x2_lo, x2_hi), (x3_lo, x3_hi), (x4_lo, x4_hi) = bounds
-    x2_vals = np.linspace(x2_lo, x2_hi, n_u)
-    x2_grid = np.empty((n_u, n_v), dtype=float)
-    x3_grid = np.empty((n_u, n_v), dtype=float)
-    x4_grid = np.empty((n_u, n_v), dtype=float)
+    # Order axes by |w|: smallest -> u_ax, middle -> v_ax, largest -> solve_ax
+    u_ax, v_ax, solve_ax = [int(i) for i in np.argsort(np.abs(w))]
+    w_u, w_v, w_s = float(w[u_ax]), float(w[v_ax]), float(w[solve_ax])
+    if abs(w_s) < 1e-12:
+        raise ValueError("Linear decision plane has near-zero normal vector (max |w| < 1e-12).")
 
-    for i, x2_val in enumerate(x2_vals):
-        if abs(w3) > 1e-12:
-            x3_a = -(w2 * x2_val + w4 * x4_lo + b) / w3
-            x3_b = -(w2 * x2_val + w4 * x4_hi + b) / w3
-            seg_lo = max(x3_lo, min(x3_a, x3_b))
-            seg_hi = min(x3_hi, max(x3_a, x3_b))
+    u_lo, u_hi = bounds[u_ax]
+    v_lo, v_hi = bounds[v_ax]
+    s_lo, s_hi = bounds[solve_ax]
+
+    u_vals = np.linspace(u_lo, u_hi, n_u)
+    grids = [np.full((n_u, n_v), np.nan, dtype=float) for _ in range(3)]
+
+    for i, u_val in enumerate(u_vals):
+        if abs(w_v) > 1e-12:
+            v_a = -(w_u * u_val + w_s * s_lo + b) / w_v
+            v_b = -(w_u * u_val + w_s * s_hi + b) / w_v
+            seg_lo = max(v_lo, min(v_a, v_b))
+            seg_hi = min(v_hi, max(v_a, v_b))
         else:
-            seg_lo, seg_hi = x3_lo, x3_hi
+            s_const = -(w_u * u_val + b) / w_s
+            if s_lo <= s_const <= s_hi:
+                seg_lo, seg_hi = v_lo, v_hi
+            else:
+                seg_lo, seg_hi = 1.0, -1.0
 
-        if seg_lo > seg_hi:
-            x2_grid[i, :] = np.nan
-            x3_grid[i, :] = np.nan
-            x4_grid[i, :] = np.nan
-        else:
-            x3_row = np.linspace(seg_lo, seg_hi, n_v)
-            x2_grid[i, :] = x2_val
-            x3_grid[i, :] = x3_row
-            x4_grid[i, :] = -(w2 * x2_val + w3 * x3_row + b) / w4
+        if seg_lo <= seg_hi:
+            v_row = np.linspace(seg_lo, seg_hi, n_v)
+            s_row = -(w_u * u_val + w_v * v_row + b) / w_s
+            grids[u_ax][i, :] = u_val
+            grids[v_ax][i, :] = v_row
+            grids[solve_ax][i, :] = s_row
 
-    return x2_grid, x3_grid, x4_grid
+    return grids[0], grids[1], grids[2]
 
 
 def _style_3d_axes(

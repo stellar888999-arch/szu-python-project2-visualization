@@ -26,7 +26,7 @@ python -m unittest discover -v
 
 - `python main.py --completed` 运行课程管线并生成全部 6 张核心图（Task #1 至 #3）；实测退出码为 `0`，输出 `Unfinished plotting calls: 0`。
 - `python run_extensions.py` 运行 Task #4 的两项扩展和四模型对比消融实验，输出静态图、GIF 动画及统计指标（`evidence/metrics.json`、`evidence/summary.txt`）。
-- `python -m unittest discover -v` 运行 [test_tasks.py](test_tasks.py) 中的 7 项测试，检查异常形状报错、3D 平面方程残差（`< 1e-12`）、反转 `classes_=[2, 1]` 时的概率列对齐，以及 301 轮状态回放与 CSV 的误差（`< 1e-15`）。
+- `python -m unittest discover -v` 运行 [test_tasks.py](test_tasks.py) 中的 8 项测试，检查异常形状报错、3D 平面方程残差（`< 1e-12`）、近垂直平面（$w_4\approx 0$）按最大系数轴求解、反转 `classes_=[2, 1]` 时的概率列对齐，以及 301 轮状态回放与 CSV 的误差（`< 1e-15`）。
 - 进入 `report/` 目录用 XeLaTeX 编译两次或运行 Tectonic，可重新生成 `project2-report.pdf`。
 
 ## 文件结构
@@ -36,7 +36,7 @@ python -m unittest discover -v
 | `main.py` | 课程提供的数据划分、模型拟合与绘图调度入口（保持原样，未修改） |
 | `tasks.py` | 绘图函数模块：TODO A `plot_regions`、TODO B `plot_probabilities`、TODO C `plot_boundary_3d`、TODO D `plot_probability_3d`、可选钩子 `draw_frame`，以及 `plot_boundary_probability_overlay_3d` 和 `plot_probability_slices_2d` |
 | `run_extensions.py` | Task #4 扩展、四模型消融与指标导出脚本（生成回放图、GIF、3D 叠加切片图、5 折 CV 及 `evidence/`） |
-| `test_tasks.py` | 7 项鲁棒性与数值校验测试（仅用标准库 `unittest`） |
+| `test_tasks.py` | 8 项鲁棒性与数值校验测试（仅用标准库 `unittest`） |
 | `requirements.txt` | Python 依赖清单 |
 | `data/` | 课程随包的 `learning_states.npz` 与 `learning_history.csv` |
 | `task-sources/` | 课程原始任务讲义 PDF（`Task-1.pdf` 至 `Task-4.pdf`） |
@@ -50,7 +50,7 @@ python -m unittest discover -v
 ### Task #1：2D 决策区域与三类概率
 
 - `LogisticRegression`：训练 98.1%（103/105），验证 91.1%（41/45，Macro-F1 `0.9107`，Brier `0.1171`），5 折交叉验证 95.3% ± 4.5%，边界为全局直线。
-- `RandomForestClassifier`：训练 99.0%（104/105），验证 95.6%（43/45，Macro-F1 `0.9556`，Brier `0.0707`），5 折交叉验证 96.7% ± 3.0%，轴对齐分裂会在右下角空白区把探针判成 `setosa`。
+- `RandomForestClassifier`：训练 99.0%（104/105），验证 95.6%（43/45，Macro-F1 `0.9556`，Brier `0.0707`），5 折交叉验证 96.7% ± 3.0%；在无观测样本覆盖的右下角区域（$x_3>5.0$ cm 且 $x_4<0.7$ cm，1,815 个探针）将全部探针预测为 `setosa`（100.0%），限制树深 `max_depth=3` 后这一外推行为仍然存在。
 
 | Logistic Regression 决策区域 | Random Forest 决策区域 |
 | :---: | :---: |

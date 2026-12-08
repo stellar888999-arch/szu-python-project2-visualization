@@ -3,17 +3,18 @@
 \usepackage{fontspec,xeCJK}
 \IfFontExistsTF{Noto Serif CJK SC}{\setCJKmainfont{Noto Serif CJK SC}}{\setCJKmainfont{SimSun}[AutoFakeBold=2]}
 \IfFontExistsTF{Noto Serif CJK SC}{\setCJKmonofont{Noto Serif CJK SC}}{\setCJKmonofont{SimSun}}
-\usepackage[left=0.78in,right=0.78in,top=0.78in,bottom=0.78in]{geometry}
+\usepackage[left=0.78in,right=0.78in,top=0.74in,bottom=0.74in]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,caption,tikz,fancyhdr,array,float,enumitem}
 \usetikzlibrary{calc}
 \renewcommand{\figurename}{图}
 \renewcommand{\tablename}{表}
 \captionsetup{font=small,labelfont=bf,skip=3pt}
-\setlist{itemsep=1.5pt,parsep=0pt,topsep=2.5pt,leftmargin=1.8em}
+\setlist{itemsep=1.2pt,parsep=0pt,topsep=2pt,leftmargin=1.8em}
 \setlength{\headheight}{15pt}
 \setlength{\parindent}{2em}
-\setlength{\parskip}{0.20em}
-\linespread{1.06}
+\setlength{\parskip}{0.16em}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\linespread{1.04}
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small 深圳大学实验报告}
@@ -40,7 +41,7 @@
 \field{指导教师}{舒婷}
 \makebox[3.2cm][l]{\textbf{报\quad 告\quad 人}}\underline{\makebox[2.5cm][c]{\large 黄锐涵}}\hspace{.4cm}\textbf{学号}\ \underline{\makebox[3.4cm][c]{\large 2025681092}}\\[.55cm]
 \field{实验时间}{2026 年 11 月 26 日}
-\field{提交时间}{2026 年 12 月 2 日}
+\field{提交时间}{2026 年 12 月 8 日}
 }
 \vfill
 {\Large\bfseries 教务处制}
@@ -49,14 +50,14 @@
 \setcounter{page}{1}
 
 % ============================================================
-% 第 1 节：任务目标、数据与结构概览
+% 01 任务与方法
 % ============================================================
-\section{任务目标、数据与结构概览}
+\section{任务与方法}
 
-\subsection{任务目标与数据概览}
-本实验用 Matplotlib 展示 Iris 数据集上几个分类器的预测结果。具体做四件事：在二维花瓣平面上比较逻辑回归和随机森林的决策区域、三类概率及留出集准确率；在三维厘米空间画出二元逻辑回归的 $P(\mathrm{virginica})=0.5$ 决策平面；在同一三维空间里用固定的 $[0,1]$ 色阶画出概率探针分布；最后补充两个扩展图，分别查看已保存训练状态的边界变化，以及萼片宽度对三维分界面的影响。
+\subsection{任务目标、数据概览与输入输出}
+本实验用 Matplotlib 展示 Iris 数据集上已拟合分类器的预测行为。具体包括四项任务：在二维花瓣平面上对比逻辑回归与随机森林的决策区域、三类后验概率及留出集准确率；在三维厘米空间画出二元逻辑回归的 $P(\mathrm{virginica})=0.5$ 线性决策平面；在同一三维空间用固定的 $[0,1]$ 色阶显示概率探针分布；补充两项扩展，分别离线回放已保存的训练状态，并结合二维切片量化萼片宽度对三维边界的影响。
 
-画图时需要区分两类点：真实观测样本是 Iris 数据集里量出来的花朵，合成探针（synthetic probe）是在特征网格上人为采样的坐标，只用来查询拟合好的模型在这些位置会给出什么预测。Iris 一共 150 条样本，\code{setosa}（0）、\code{versicolor}（1）和 \code{virginica}（2）各 50 条，没有缺失值。表~\ref{tab:data-overview} 列出了四项特征的统计量和各任务用到的数据文件。
+分析时需区分两类坐标点：真实观测样本是数据集里实测的花朵，合成探针（synthetic probe）是在特征网格上人为构造的查询输入，没有真实物种标签，只用来探测已拟合模型在不同位置的输出。Iris 共 150 条样本，\code{setosa}（0）、\code{versicolor}（1）和 \code{virginica}（2）各 50 条，无缺失值。表~\ref{tab:data-overview} 给出特征统计与输入数据映射。
 
 \begin{table}[H]
 \centering
@@ -79,12 +80,10 @@ $x_4$ 花瓣宽 & \code{load\_iris()} 列 3 & $[0.1,\ 2.5]$ & $1.20 \pm 0.76$ & 
 \end{tabular}
 \end{table}
 
-数据划分和模型拟合沿用课程提供的 \code{main.py}。在 Task \#1 中，取全部 150 朵花的花瓣长度 $x_3$ 和花瓣宽度 $x_4$，按物种分层 70/30 分为 105 条训练集（每类 35 条）和 45 条验证集（每类 15 条，\code{random\_state=42}）。\code{StandardScaler} 只在 105 条训练样本上拟合（均值 $[3.785, 1.206]$ cm，标准差 $[1.776, 0.774]$ cm），再用来变换验证集和 $160\times 120$ 网格上的 19,200 个探针（$x_3\in[0.6,7.3]$ cm，$x_4\in[-0.1,2.8]$ cm），避免验证集信息混入预处理。另外在 \code{run\_extensions.py} 里补做了一组折内独立标准化的 5 折分层交叉验证，用来看单次划分的波动幅度。
+数据划分与模型拟合沿用课程入口 \code{main.py}。在 Task \#1 中，取全部 150 条样本的花瓣长 $x_3$ 和花瓣宽 $x_4$，按物种分层 70/30 分为 105 条训练集（每类 35 条）和 45 条验证集（每类 15 条，\code{random\_state=42}）；\code{StandardScaler} 仅在训练集拟合（均值 $[3.785, 1.206]$ cm，标准差 $[1.776, 0.774]$ cm），再复用于验证集和 $160\times 120$ 网格上的 19,200 个探针（$x_3\in[0.6,7.3]$ cm，$x_4\in[-0.1,2.8]$ cm），避免验证信息泄漏。另外在 \code{run\_extensions.py} 中补充了折内独立标准化的 5 折分层交叉验证。在 Task \#2 和 Task \#3 中，筛除 \code{setosa}，用全部 100 朵 \code{versicolor}（50 朵）和 \code{virginica}（50 朵）按原始厘米顺序 $(x_2, x_3, x_4)$ 拟合二元 \code{LogisticRegression(max\_iter=1000)}；因该模型未划分留出集，100 朵上的正确率仅作样本内拟合诊断，后文另附 5 折交叉验证作为泛化对照。
 
-在 Task \#2 和 Task \#3 中，先去掉 \code{setosa}，用全部 100 朵 \code{versicolor}（50 朵）和 \code{virginica}（50 朵）按原始厘米顺序 $(x_2, x_3, x_4)$ 拟合二元 \code{LogisticRegression(max\_iter=1000)}。这个模型没有划分留出集，所以 100 朵花上的正确率只反映样本内拟合情况，不能直接拿去和 Task \#1 的 45 朵验证集分数比较；后面会单独补上它的 5 折交叉验证结果作为泛化参考。
-
-\subsection{项目结构、完成范围与协助说明}
-项目把模型拟合和绘图分开放在不同文件里，具体分工见表~\ref{tab:repo-structure}。
+\subsection{项目结构与可核查产物说明}
+项目将模型拟合与可视化绘图分离，仓库结构见表~\ref{tab:repo-structure}。
 
 \begin{table}[H]
 \centering
@@ -96,37 +95,46 @@ $x_4$ 花瓣宽 & \code{load\_iris()} 列 3 & $[0.1,\ 2.5]$ & $1.20 \pm 0.76$ & 
 \toprule
 文件 / 目录 & 来源与状态 & 主要功能说明 \\
 \midrule
-\code{main.py}, \code{requirements.txt} & 课程提供（未改） & 数据加载、模型拟合、6 张核心图调度与 \code{--completed} 校验 \\
+\code{main.py}, \code{requirements.txt} & 课程提供（未改） & 数据加载、模型拟合、6 张核心图调度与 \code{--completed} 检查 \\
 \code{data/}, \code{task-sources/} & 课程提供（未改） & 301 轮保存状态文件与 Task \#1 至 \#4 原始讲义 PDF \\
-\code{tasks.py} & 框架上补全 & 实现 TODO A 至 D、可选钩子 \code{draw\_frame} 及 Task \#4 的 3D/切片绘图函数 \\
-\code{run\_extensions.py} & 新增脚本 & 生成 Task \#4 状态回放图/GIF、3D 叠加切片图，并计算 5 折 CV 与 4 模型消融 \\
-\code{test\_tasks.py} & 新增测试 & 7 项鲁棒性与数值校验测试（仅用标准库 \code{unittest}） \\
+\code{tasks.py} & 框架上补全 & 补全 TODO A 至 D、\code{draw\_frame}，并增加 3D 叠加与 2D 切片函数 \\
+\code{run\_extensions.py} & 新增脚本 & 生成 Task \#4 回放图/GIF、3D 叠加切片图，输出 5 折 CV 与消融指标 \\
+\code{test\_tasks.py} & 新增测试 & 8 项鲁棒性与数值校验测试（仅用标准库 \code{unittest}） \\
 \code{outputs/}, \code{evidence/} & 运行生成 & 6 张核心 PNG、3 项 Task \#4 产出及 \code{metrics.json} / \code{summary.txt} \\
-\code{README.md}, \code{report/main.tex} & 编写整理 & 复现说明与本报告源码（编译输出 \code{output/pdf/project2-report.pdf}） \\
+\code{README.md}, \code{report/main.tex} & 编写整理 & 运行说明、图表索引与报告源码（输出 \code{output/pdf/project2-report.pdf}） \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-课程随包提供了 \code{main.py} 管线、\code{data/} 状态文件和 \code{tasks.py} 的函数占位。\code{tasks.py} 里的 4 个核心绘图函数与 3 个扩展函数、\code{run\_extensions.py}、\code{test\_tasks.py} 以及文档与报告整理均由本人完成。编码和写作期间参考了课程讲义 \code{Task-1.pdf} 至 \code{Task-4.pdf} 以及 Matplotlib、scikit-learn 官方文档，并用 AI 编程工具辅助检查了边界条件、绘图样式和 LaTeX 排版格式，所有代码和表格数字都在本地重新运行核对过。
+课程提供了数据、训练入口 \code{main.py} 和待补全的绘图函数框架。本项目在 \code{tasks.py} 中补全了二维决策区（\code{plot\_regions}）、类别概率图（\code{plot\_probabilities}）、三维决策面（\code{plot\_boundary\_3d}）和三维概率探针（\code{plot\_probability\_3d}），实现了离线状态回放钩子 \code{draw\_frame} 与三维叠加/二维切片扩展，并编写了 \code{run\_extensions.py} 与 \code{test\_tasks.py}。源码、Git 提交记录和输出证据可直接核查多项具体实现，例如：将二元模型 \code{classes\_} 反转为 \code{[2, 1]} 后 1,815 个三维探针的概率着色与原模型一致（最大差 $<10^{-12}$），以及 301 个保存状态重算的训练/验证准确率与 \code{data/learning\_history.csv} 完全一致（最大差 \code{0.00e+00}）。开发和排版过程中参考了课程讲义及 Matplotlib、scikit-learn 官方文档，并用 AI 工具辅助检查边界条件与 LaTeX 格式，所有脚本与结果均在本地复跑确认。
 
-\subsection{实验环境、数据路径与复现步骤}
-实验在 Windows 11（x64）本地 CPU 环境下运行，实测版本为 Python 3.12.10、NumPy 2.2.6、Matplotlib 3.11.1、scikit-learn 1.9.1 和 Pillow 12.3.0。Iris 数据由 \code{sklearn.datasets.load\_iris()} 直接从库里读取；状态文件已放在仓库的 \code{data/learning\_states.npz}（22 KB）和 \code{data/learning\_history.csv}（13 KB），如果从课程压缩包 \code{project2-visualization-student.zip} 重新恢复，解压后让这两个文件留在根目录的 \code{data/} 下即可。
+% ============================================================
+% 02 可复现性
+% ============================================================
+\section{可复现性}
 
-主要参数固定如下：2D 分层划分 \code{test\_size=0.3, stratify=y, random\_state=42}；2D 逻辑回归 \code{max\_iter=500}，随机森林 \code{n\_estimators=100, random\_state=42}；3D 逻辑回归 \code{max\_iter=1000}；5 折交叉验证 \code{StratifiedKFold(n\_splits=5, shuffle=True, random\_state=42)}；2D 探针网格 $160\times 120$，3D 探针网格 $11\times 15\times 11$。在项目根目录运行下面四条命令就能复现全部图像、指标和测试（实测 \code{main.py --completed} 返回退出码 \code{0}，输出 \code{Unfinished plotting calls: 0}，\code{unittest} 7/7 通过；报告可在 \code{report/} 目录用 XeLaTeX 编译两次或用 Tectonic 生成）：
+\subsection{运行环境、数据文件路径与固定参数}
+实验在 Windows 11（x64）本地 CPU 环境下运行，实测版本为 Python 3.12.10、NumPy 2.2.6、Matplotlib 3.11.1、scikit-learn 1.9.1 和 Pillow 12.3.0。Iris 数据由 \code{sklearn.datasets.load\_iris()} 直接从库中加载；状态文件已存放在仓库的 \code{data/learning\_states.npz}（22 KB）和 \code{data/learning\_history.csv}（13 KB），若从课程压缩包 \code{project2-visualization-student.zip} 恢复，解压后保持二者位于项目根目录的 \code{data/} 下即可。代码未使用 \code{requirements.txt} 之外的第三方库（CSV 日志用标准库 \code{csv} 读取）。
+
+全部关键参数固定如下：2D 分层划分 \code{test\_size=0.3, stratify=y, random\_state=42}；2D 逻辑回归 \code{max\_iter=500}，随机森林 \code{n\_estimators=100, random\_state=42}（消融组另设 \code{max\_depth=3} 与校准 RBF-SVM）；3D 二元逻辑回归 \code{max\_iter=1000}；5 折分层交叉验证 \code{StratifiedKFold(n\_splits=5, shuffle=True, random\_state=42)}；2D 探针网格 $160\times 120$，3D 探针网格 $11\times 15\times 11$。
+
+\subsection{运行命令与验收结果}
+在项目根目录 \code{project2-visualization-student} 下依次执行以下四条命令即可复现全部图像、指标文件与测试：
 \begin{verbatim}
 python -m pip install -r requirements.txt
 python main.py --completed
 python run_extensions.py
 python -m unittest discover -v
 \end{verbatim}
+实测 \code{main.py --completed} 返回退出码 \code{0}，终端输出 \code{Unfinished plotting calls: 0} 并在 \code{outputs/} 生成 6 张核心图；\code{run\_extensions.py} 额外生成 3 项 Task \#4 扩展文件及 \code{evidence/metrics.json}、\code{evidence/summary.txt}；\code{unittest} 8/8 项测试在 0.17 s 内全部通过。进入 \code{report/} 目录用 XeLaTeX 编译两次或运行 Tectonic 可重新生成 \code{output/pdf/project2-report.pdf}。
 
 % ============================================================
-% 第 2 节：Task #1 二维决策区域与类别概率对比
+% 03 结果与证据
 % ============================================================
-\section{Task \#1：二维决策区域与类别概率对比}
+\section{结果与证据}
 
-\subsection{决策区域与概率分布}
-图~\ref{fig:task1-regions} 在同一坐标范围（$x_3\in[0.6,7.3]$ cm，$x_4\in[-0.1,2.8]$ cm）和相同实测花朵下并排画出逻辑回归与随机森林的预测区域。图~\ref{fig:task1-probs} 把两个模型在 19,200 个网格探针上的三类后验概率按共享的 $[0,1]$ 色阶（\code{viridis}）分开显示，白色虚线标出 $P=0.5$ 轮廓，列索引按 \code{model.classes\_=[0,1,2]} 对应三个物种。
+\subsection{Task \#1：二维决策区域、类别概率与错例 \#133 对照}
+图~\ref{fig:task1-regions} 在同一坐标范围（$x_3\in[0.6,7.3]$ cm，$x_4\in[-0.1,2.8]$ cm）下并排展示逻辑回归与随机森林的决策区域，并在两图中共同圈出验证集样本 \code{\#133}；图~\ref{fig:task1-probs} 按共享的 $[0,1]$ 色阶（\code{viridis}）画出两模型在 19,200 个探针上的三类概率，白色虚线标出 $P=0.5$ 轮廓，列索引按 \code{model.classes\_=[0,1,2]} 对齐。
 
 \begin{figure}[H]
 \centering
@@ -141,31 +149,28 @@ python -m unittest discover -v
 \includegraphics[width=\linewidth]{../outputs/forest_regions.png}\\[1pt]
 {\footnotesize (b) 随机森林（验证集 43/45 = 95.6\%）}
 \end{minipage}
-\caption{两种分类器在 $(x_3, x_4)$ 花瓣平面上的预测决策区域与 150 朵实测花朵叠加对比（底色为预测类别，蓝圆/橙方/绿三角为真实物种，深色实线为类别切换边界）。}
+\caption{两种分类器在 $(x_3, x_4)$ 花瓣平面上的预测决策区域与 150 朵实测花朵叠加对比，红圈标出验证集样本 \code{\#133} $(5.1, 1.5)$（真实物种为 \code{virginica}）在两条边界中的相对位置。}
 \label{fig:task1-regions}
 \end{figure}
 \vspace{-6pt}
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.86\linewidth]{../outputs/logistic_probabilities.png}\\[1pt]
+\includegraphics[width=0.85\linewidth]{../outputs/logistic_probabilities.png}\\[1pt]
 {\footnotesize (a) 逻辑回归三类后验概率图（全局线性渐变）}\\[3pt]
-\includegraphics[width=0.86\linewidth]{../outputs/forest_probabilities.png}\\[1pt]
+\includegraphics[width=0.85\linewidth]{../outputs/forest_probabilities.png}\\[1pt]
 {\footnotesize (b) 随机森林三类后验概率图（轴对齐分段阶梯）}
 \caption{两种分类器在共享 $[0, 1]$ 概率色阶（\code{viridis}）下的三物种预测概率分布，白色虚线标注 $P=0.5$ 阈值轮廓。}
 \label{fig:task1-probs}
 \end{figure}
 \vspace{-4pt}
 
-对比两张图可以看出，逻辑回归的两条分界线都是笔直斜线，概率随位置连续变化，$P(\mathrm{versicolor})$ 形成夹在左下 \code{setosa} 与右上 \code{virginica} 之间的斜带。随机森林由 100 棵轴对齐决策树投票得到，所以边界全由水平和垂直线段拼成，在 \code{versicolor} 与 \code{virginica} 交界处（$x_3\in[4.8,5.4]$ cm，$x_4\in[1.4,1.8]$ cm）切出了细长的局部锯齿来贴合训练样本。
-
-\subsection{验证指标、重叠误差与空白区外推}
-表~\ref{tab:task1-metrics} 比较了两个模型在单次 105/45 划分上的准确率、Macro-F1、三类分项 F1、多分类 Brier Score（越低说明概率误差越小）、5 折交叉验证均值与标准差，以及讲义探针 A $(5.0,1.2)$ 处的预测概率；表~\ref{tab:task1-errors} 列出验证集里所有被分错的花朵。
+表~\ref{tab:task1-metrics} 汇总两模型的准确率、Macro-F1、三类分项 F1、多分类 Brier Score、5 折交叉验证均值与标准差以及讲义探针 A $(5.0,1.2)$ 的概率输出；表~\ref{tab:task1-errors} 列出验证集全部 4 处误分类花朵。
 
 \begin{table}[H]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Task \#1 两种分类器的多维性能、概率误差与探针 A 对照}
+\caption{Task \#1 两种分类器的验证指标、概率误差、交叉验证与探针 A 对照}
 \label{tab:task1-metrics}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
@@ -181,11 +186,11 @@ python -m unittest discover -v
 \centering
 \scriptsize
 \setlength{\tabcolsep}{4pt}
-\caption{45 朵验证集中的全部误分类样本明细（混淆矩阵中 \code{setosa} 两模型均 15/15 全对）}
+\caption{45 朵验证集中的全部误分类样本明细（\code{setosa} 两模型均 15/15 全对）}
 \label{tab:task1-errors}
 \begin{tabular}{@{}cccccc@{}}
 \toprule
-Iris 编号 & $(x_3, x_4)$ (cm) & 真实物种 & 逻辑回归预测与概率 $[p_0,p_1,p_2]$ & 随机森林预测与概率 $[p_0,p_1,p_2]$ & 误差归因 \\
+Iris 编号 & $(x_3, x_4)$ (cm) & 真实物种 & 逻辑回归预测与概率 $[p_0,p_1,p_2]$ & 随机森林预测与概率 $[p_0,p_1,p_2]$ & 归因 \\
 \midrule
 \#77 & $(5.0,\ 1.7)$ & \code{versicolor} & \code{virginica}\ $[0.003,0.450,0.547]$ & \code{virginica}\ $[0.000,0.440,0.560]$ & 两模型共误 \\
 \#106 & $(4.5,\ 1.7)$ & \code{virginica} & \code{versicolor}\ $[0.007,0.573,0.420]$ & \code{versicolor}\ $[0.000,0.821,0.179]$ & 两模型共误 \\
@@ -195,21 +200,14 @@ Iris 编号 & $(x_3, x_4)$ (cm) & 真实物种 & 逻辑回归预测与概率 $[p
 \end{tabular}
 \end{table}
 
-\code{setosa} 的花瓣明显偏小（$x_3\le 1.9$ cm，$x_4\le 0.6$ cm），两模型在验证集上都拿了 15/15（F1 = 1.000）。所有错误都落在 \code{versicolor} 和 \code{virginica} 的重叠区：\#77 和 \#106 分别落进对方样本密集区，两个模型都分错了。\#133 和 \#134 是花瓣长但偏窄的 \code{virginica}，随机森林在 $x_3\approx 4.95$ cm 附近切出一条竖直阈值把这两朵分对了，所以在这次划分上准确率（95.6\% 对 91.1\%）和 Brier Score（0.0707 对 0.1171）都占优势。不过看 5 折交叉验证时，两者的均值差距从 4.5\% 缩到 1.4\%（$95.3\%\pm 4.5\%$ 对 $96.7\%\pm 3.0\%$），还在一个标准差以内，说明 45 朵花的单次划分放大了边界样本的随机性。
+以图~\ref{fig:task1-regions} 中直接标出的验证集样本 \code{\#133} $(x_3=5.1\text{ cm}, x_4=1.5\text{ cm})$ 为例：它的真实物种是 \code{virginica}。在图~\ref{fig:task1-regions}(a) 中，逻辑回归的斜直线对花瓣长和宽做固定线性加权，把 \code{\#133} 留在了分界线下方的橙色 \code{versicolor} 一侧（预测概率 $[0.004, 0.620, 0.375]$，判为 \code{versicolor}）；而在图~\ref{fig:task1-regions}(b) 中，随机森林在 $x_3\approx 4.95$ cm 处切出一条竖直边界，把 \code{\#133} 划进了右侧的青绿色 \code{virginica} 区域内（预测正确）。同属长窄花瓣的 \code{\#134} 情况相同。由此可见，随机森林在这次 45 条验证样本中多判对 2 条（43/45 对 41/45），单次划分的准确率差约 4.4 个百分点，但在 5 折交叉验证下两模型均值只差约 1.4 个百分点（96.7\% 对 95.3\%，精确差 1.33 个百分点），落在一倍标准差之内。这也说明同时报告单次留出划分与交叉验证的必要性：单次 45 朵划分容易受个别边界花朵归属的影响。
 
-从图~\ref{fig:task1-regions}(b) 和图~\ref{fig:task1-probs}(b) 也能看到随机森林在空白区的问题。在右下角没有真实花朵的区域（$x_3>5.0$ cm，$x_4<0.7$ cm），树模型只靠 $x_4<0.7$ 就把整片区域判成了 \code{setosa}；左上角也出现了一条孤立的 \code{virginica} 竖带。在探针 A $(5.0,1.2)$ 处，逻辑回归顺着样本主分布给出 $P(\mathrm{versicolor})=0.847$，随机森林却跨过 $x_3$ 阈值改判为 \code{virginica}（0.620）。只看验证集准确率看不到这些分布外行为，必须结合决策区域和概率图一起检查。
-
-% ============================================================
-% 第 3 节：Task #2 与 Task #3（3D 决策平面与概率体）
-% ============================================================
-\section{Task \#2 与 Task \#3：三维决策平面与概率空间分布}
-
-\subsection{三维决策方程与绘制方法}
-在原始厘米三维空间 $(x_2, x_3, x_4)$（萼片宽、花瓣长、花瓣宽）中，用全部 100 朵非 \code{setosa} 花朵拟合二元逻辑回归，得到的线性得分和概率公式为：
+\subsection{Task \#2 与 Task \#3：三维决策平面、概率探针与泛化对照}
+在原始厘米三维空间 $(x_2, x_3, x_4)$ 中，全部 100 朵非 \code{setosa} 花朵拟合出的二元逻辑回归得分与概率为：
 \[
 s(x_2, x_3, x_4) = -0.6069\,x_2 + 2.7950\,x_3 + 2.4374\,x_4 - 15.9804, \qquad q = P(\mathrm{virginica}\mid x_2,x_3,x_4) = \frac{1}{1+e^{-s}}.
 \]
-令 $q=0.5$（即 $s=0$），解出 $x_4 = 0.2490\,x_2 - 1.1467\,x_3 + 6.5563$。代入讲义里的检验点 $(x_2, x_3)=(3.00, 5.00)$ cm，算得 $x_4=1.5698$ cm，和讲义一致。写 \code{plot\_boundary\_3d} 时，对每个 $x_2$ 截面先解析算出让 $x_4$ 留在数据包围盒里的 $x_3$ 范围，再生成参数化网格传给 \code{plot\_surface}，这样平面贴着盒体边缘，不会出现 \code{NaN} 裁剪留下的锯齿。写 \code{plot\_probability\_3d} 时，先查 \code{model.classes\_=[1,2]} 确定 \code{virginica} 在第 1 列（\code{proba[:, 1]}），在盒内采 $11\times 15\times 11=1,815$ 个探针，并关闭 \code{depthshade} 以免远近变暗干扰色标读数。图~\ref{fig:task23-3d} 用同一视角（\code{elev=20, azim=-58}）画出两张图。
+令 $s=0$ 得决策平面 $x_4 = 0.2490\,x_2 - 1.1467\,x_3 + 6.5563$，代入讲义检验点 $(x_2, x_3)=(3.00, 5.00)$ cm 算得 $x_4=1.5698$ cm。图~\ref{fig:task23-3d} 用同一视角（\code{elev=20, azim=-58}）展示 Task \#2 决策平面和 Task \#3 的 1,815 点概率探针（先读取 \code{model.classes\_=[1,2]} 确定 \code{virginica} 对应第 1 列 \code{proba[:, 1]}）；表~\ref{tab:3d-diag} 列出混淆矩阵、5 折交叉验证及全部 3 处样本内误判点。
 
 \begin{figure}[H]
 \centering
@@ -227,10 +225,7 @@ s(x_2, x_3, x_4) = -0.6069\,x_2 + 2.7950\,x_3 + 2.4374\,x_4 - 15.9804, \qquad q 
 \caption{二元逻辑回归在三维原始厘米空间 $(x_2, x_3, x_4)$ 中的几何结构（同视角对照）。左侧灰面为 $s=0$ 决策平面，右侧以固定 $[0,1]$ 色标显示空间概率渐变。}
 \label{fig:task23-3d}
 \end{figure}
-
-\subsection{几何解释、样本内误判与交叉验证对照}
-表~\ref{tab:3d-diag} 列出了 3D 模型的混淆矩阵、5 折分层交叉验证结果，以及 100 朵花里全部 3 个样本内误判样本的三维坐标和概率。
-
+\vspace{-6pt}
 \begin{table}[H]
 \centering
 \scriptsize
@@ -248,28 +243,18 @@ Iris 编号 & $x_2$ 萼片宽 (cm) & $x_3$ 花瓣长 (cm) & $x_4$ 花瓣宽 (cm)
 \end{tabular}
 \end{table}
 
-法向量 $(w_2, w_3, w_4)=(-0.607, +2.795, +2.437)$ 说明花瓣长 $x_3$ 和花瓣宽 $x_4$ 是主要正项，沿图右上方增大时概率从深紫过渡到亮黄。萼片宽 $x_2$ 的权重绝对值只有花瓣权重的约四分之一，且为负号：花瓣尺寸相同时，萼片更宽反而略偏向 \code{versicolor}，在图~\ref{fig:task23-3d}(a) 里表现为灰面沿 $x_2$ 轴正向微微抬高。
+法向量 $(w_2, w_3, w_4)=(-0.607, +2.795, +2.437)$ 说明花瓣长 $x_3$ 和花瓣宽 $x_4$ 是主要正项，萼片宽 $x_2$ 的权重绝对值仅约花瓣权重的四分之一且为负号，在图~\ref{fig:task23-3d}(a) 中表现为灰面沿 $x_2$ 正向轻微上扬。3 个样本内误判点的 $q$ 均落在 $[0.31,0.63]$ 过渡带内（\#77 与 \#106 也是二维模型共同分错的花朵），5 折交叉验证 $95.0\%\pm 4.5\%$（各折 $0.90, 1.00, 0.90, 0.95, 1.00$）反映了该三维线性边界的泛化水平。
 
-图~\ref{fig:task23-3d}(b) 显示概率沿平面法向按 Sigmoid 函数渐变，3 个误判样本的 $q$ 都落在 $[0.31,0.63]$ 区间内（其中 \#77 和 \#106 也是 Task \#1 二维模型共同分错的样本）。97.0\% 是全量 100 条数据的样本内拟合率；另行计算 5 折分层交叉验证得 $95.0\%\pm 4.5\%$（各折分别为 $0.90, 1.00, 0.90, 0.95, 1.00$），更接近三维线性边界在未见样本上的实际表现。
-
-% ============================================================
-% 第 4 节：Task #4 扩展可视化分析
-% ============================================================
-\section{Task \#4：扩展可视化分析}
-
-\subsection{扩展 4A：保存状态离线学习回放}
-这一部分想看清楚两个问题：线性分类器的边界在 0 到 300 轮训练中怎么移动，以及为什么第 300 轮的验证准确率反而比中间轮次低。为此实现了 \code{tasks.draw\_frame}，复用 105 条训练样本拟合的 \code{StandardScaler}，不重新训练模型，直接读取 \code{data/learning\_states.npz} 里的 301 组 $(W_e, b_e)$，按 $(\mathrm{scaler.transform}(\mathrm{grid})@W_e + b_e).\mathrm{argmax}(1)$ 画出每轮的决策区域，并用红圈标出该轮次分错的验证样本。除了图~\ref{fig:task4-replay} 的汇总图，\code{run\_extensions.py} 还用 Pillow 生成了 32 帧 GIF 动画 \code{outputs/ext\_learning\_replay.gif}。
+\subsection{Task \#4：保存状态离线回放与三维叠加切片}
+扩展 4A 通过 \code{tasks.draw\_frame} 复用训练集 \code{StandardScaler}，不重新训练模型，直接读取 \code{data/learning\_states.npz} 全部 301 组 $(W_e, b_e)$ 重建决策区域并用红圈标出该轮分错的验证样本，生成图~\ref{fig:task4-replay} 及 32 帧 GIF 动画 \code{outputs/ext\_learning\_replay.gif}。全量 301 轮重算准确率与 \code{data/learning\_history.csv} 比对最大绝对误差均为 \code{0.00e+00}（关键轮次见表~\ref{tab:replay-epochs}）。Epoch 0 时边界倒置（26.7\%）；到 Epoch 15 已完全分离 \code{setosa}（验证 68.9\%）；在 Epoch 125 到 171 之间验证准确率停在峰值 95.6\%（43/45，仅 2 个红圈）；但到 Epoch 300 训练集保持 97.1\% 不变，验证准确率却回落至 91.1\%（41/45），与 Task \#1 收敛态一致：后期继续压缩训练损失使右上方斜线微转，把 2 朵边界旁的 \code{virginica} 推向错判一侧。
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.90\linewidth]{../outputs/ext_learning_replay.png}
-\caption{扩展 4A：保存状态离线回放（上排展示 Epoch 0、15、130、300 的决策区域与红圈验证误判点，下排同步绘制 0 到 300 轮训练/验证准确率曲线并标出验证峰值区间）。}
+\includegraphics[width=0.86\linewidth]{../outputs/ext_learning_replay.png}
+\caption{扩展 4A：保存状态离线回放（上排为 Epoch 0、15、130、300 的决策区域与红圈验证误判点，下排为 0 到 300 轮训练/验证准确率曲线及验证峰值区间）。}
 \label{fig:task4-replay}
 \end{figure}
-\vspace{-4pt}
-
-表~\ref{tab:replay-epochs} 列出了 8 个代表轮次的训练和验证准确率。对全部 301 轮逐一重算并与 \code{data/learning\_history.csv} 比对，训练集和验证集的最大绝对误差都是 \code{0.00e+00}，说明复用的标准化器和参数矩阵完全对应。
-
+\vspace{-6pt}
 \begin{table}[H]
 \centering
 \scriptsize
@@ -287,71 +272,57 @@ Epoch & 0 & 1 & 15 & 50 & 100 & 130 (峰值) & 171 (峰值末) & 300 (终态) \\
 \end{tabular}
 \end{table}
 
-Epoch 0 时初始边界几乎倒置，训练和验证准确率都是 26.7\%。第 1 轮就升到 60.0\%，到 Epoch 15 已经把 \code{setosa} 完全分开（验证 68.9\%），红圈全部收拢到 \code{versicolor} 和 \code{virginica} 的交界带。在 Epoch 125 到 171 之间，验证准确率停在 95.6\%（43/45），红圈只剩 2 个。但从 Epoch 172 到 300，训练集保持 97.1\% 不变，验证集却降回 91.1\%（41/45），正好和 Task \#1 收敛后的逻辑回归一致。对比图~\ref{fig:task4-replay} 上排的 Epoch 130 和 Epoch 300 可以看到，后期优化器继续压低训练损失时稍微转动了右上方的分界斜线，把 2 朵贴在边界旁的 \code{virginica} 验证样本推到了错判一侧。在这组 45 朵验证集上，中途提前停止迭代反而比跑到第 300 轮多对 2 朵花。
-
-\subsection{扩展 4B：三维叠加视图与固定萼片宽切片}
-三维散点图有透视遮挡，直接读出边界的精确坐标比较困难。为此在 \code{tasks.py} 中补充了三维叠加与切片绘图函数（\code{plot\_boundary\_probability\_overlay\_3d}、\code{plot\_probability\_slices\_2d}），画出图~\ref{fig:task4-3d}：左栏把 Task \#2 的 $P(\mathrm{virginica})=0.5$ 平面、Task \#3 的概率探针和表~\ref{tab:3d-diag} 里的 3 个误判红圈叠在同一个三维坐标系里；右栏固定萼片宽度 $x_2\in\{2.4, 3.0, 3.6\}$ cm 切出三张二维 $(x_3, x_4)$ 概率图，用白实线标出 $P=0.5$，白虚线标出 $P=0.25$ 和 $0.75$，再叠加距离切片 $|x_2-x_2^{(0)}|\le 0.25$ cm 以内的实测花朵。
+扩展 4B 在图~\ref{fig:task4-3d} 左栏融合三维 $P(\mathrm{virginica})=0.5$ 平面、概率探针与 3 个误判红圈，右栏固定萼片宽度 $x_2\in\{2.4, 3.0, 3.6\}$ cm 绘制三张二维 $(x_3, x_4)$ 概率切片并叠加距切片 $|x_2-x_2^{(0)}|\le 0.25$ cm 的实测花朵。左栏可见 3 个误判点均贴在半透明平面两侧的蓝绿过渡区；右栏三张切片去掉了三维遮挡，当 $x_2$ 从 $2.4$ cm（$n=22$）增至 $3.0$ cm（$n=58$）再至 $3.6$ cm（$n=6$）、每步多 $0.6$ cm 时，$x_3=5.0$ cm 处的临界花瓣宽 $x_4$ 只上移 $0.15$ cm（$1.42 \to 1.57 \to 1.72$ cm），等概率线斜率始终为 $-w_3/w_4=-1.147$，说明区分这两个物种主要靠花瓣长宽，萼片宽仅起小幅截距修正作用。
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.90\linewidth]{../outputs/ext_3d_overlay_and_slices.png}
+\includegraphics[width=0.86\linewidth]{../outputs/ext_3d_overlay_and_slices.png}
 \caption{扩展 4B：左栏融合三维 $P(\mathrm{virginica})=0.5$ 平面、概率探针与 3 处样本内误判红圈；右栏为 $x_2=2.4, 3.0, 3.6$ cm 三张二维概率切片（白实线 $P=0.5$，白虚线 $P=0.25/0.75$）。}
 \label{fig:task4-3d}
 \end{figure}
-\vspace{-4pt}
 
-左栏可以直接看到 3 个红圈误判样本全贴在半透明平面旁边的蓝绿过渡区里。右栏三张切片去掉了三维遮挡，把第三维萼片宽 $x_2$ 的作用量了出来：当 $x_2$ 从 $2.4$ cm（邻近花朵 $n=22$）增加到 $3.0$ cm（$n=58$）再到 $3.6$ cm（$n=6$），每多 $0.6$ cm，在 $x_3=5.0$ cm 处的临界花瓣宽度 $x_4$ 只向上平移 $0.15$ cm（从 $1.42$ cm 到 $1.57$ cm 再到 $1.72$ cm），三张切片上等概率线的斜率始终都是 $\mathrm{d}x_4/\mathrm{d}x_3=-w_3/w_4=-1.147$。区分这两个物种主要靠花瓣的长和宽，萼片宽度只起到小幅截距修正的作用。
-
-% ============================================================
-% 第 5 节：综合分析、排错记录与消融反思
-% ============================================================
-\section{综合分析、排错记录与消融反思}
-
-\subsection{跨任务综合比较}
-把四个任务的图和数字放在一起看，可以得出几个较明确的判断。第一，Task \#1 里随机森林在单次验证集上准确率（95.6\%）和 Brier Score（0.0707）都好于逻辑回归（91.1\%，0.1171），但它多对的 2 朵来自重叠带上的轴对齐切分，代价是在右下角空白区把长花瓣、窄花瓣的位置判成了 \code{setosa}；放回 5 折交叉验证后，两者均分只差 1.4\%，而逻辑回归在整个平面上保持单调平滑的概率过渡。第二，硬分类区域图把 $P=0.51$ 和 $P=0.99$ 涂成同一种颜色，看不出置信度高低；结合固定 $[0,1]$ 色标、$P=0.25/0.50/0.75$ 等值线和二维固定切片，就能同时看清边界位置、过渡带宽度和具体误判样本。第三，Task \#4A 的离线回放说明只看终态（Epoch 300 的 91.1\%）会漏掉中段更优的检查点（Epoch 125 到 171 的 95.6\%），直接复用保存参数回放比盲目重训更便于定位边界何时漂移。
-
-\subsection{实际排错与自动化校验记录}
-开发、出图和排版过程中实际遇到并处理了四类问题：
-\begin{enumerate}
-\item 依赖安装与隐式依赖排查：初次运行 \code{python main.py} 时环境缺少 \code{scikit-learn}，在默认代理下执行 \code{pip install} 访问官方源报 \code{SSLCertVerificationError (certificate is not yet valid)}。排查代理环境变量后，清除代理并改用清华 PyPI HTTPS 镜像源装好 \code{scikit-learn 1.9.1}。写 \code{run\_extensions.py} 时发现 \code{requirements.txt} 没列 \code{pandas}，于是改用标准库 \code{csv.DictReader} 读取 \code{learning\_history.csv}，避免换机器复现时因缺包报错。
-\item 二分类与三分类的 \code{model.classes\_} 列索引差异：Task \#1 三分类的 \code{classes\_} 是 \code{[0, 1, 2]}，\code{virginica} 在第 2 列；Task \#2 和 \#3 去掉 \code{setosa} 后，二元模型的 \code{classes\_} 变成 \code{[1, 2]}，\code{virginica} 移到第 1 列。沿用下标 2 会触发 \code{IndexError}，错用下标 0 会把整张 3D 概率图颜色反过来。在 \code{tasks.py} 中写了 \code{\_validate\_binary\_3d} 动态查找 \code{np.where(classes == 2)}，并用 $(3.00,5.00,1.57)$ 处 $q=0.50$ 核对了方向。
-\item 三维平面裁剪、深度阴影与刻度拥挤：直接在规则 $(x_2, x_3)$ 网格上解 $x_4$ 时，盒角算出的 $x_4$ 超出 $[1.0, 2.5]$ cm 并拉伸 Z 轴；改用 \code{np.nan} 遮罩又会在边界留下锯齿，最后改为对每行 $x_2$ 解析求合法 $x_3$ 端点来构造参数化网格。初次检查生成的 \code{boundary\_3d.png} 和 \code{probability\_3d.png} 时，发现 $x_2$ 默认每 0.25 cm 一个刻度太密、Z 轴标签贴近色标，且默认的 \code{depthshade=True} 让远处探针变暗干扰颜色判读；随后固定了主刻度步长、把色标间距加大到 \code{pad=0.13} 并关闭 \code{depthshade}，重新出图目视确认。
-\item LaTeX 排版检查：初版用 Tectonic 编译时遇到 \code{\textbackslash detokenize} 和转义下划线叠加印出反斜杠、\code{\textbackslash centerline} 后多加换行符报错、以及表格超宽 17.9 pt 的问题；修改宏定义并逐页转成 PNG 核对后，去掉了所有溢出和跨页留白。
-\end{enumerate}
-
-为了验证边界处理和数值精度，另写了仅依赖标准库 \code{unittest} 的测试文件 \code{test\_tasks.py}（7 项测试在 0.15 s 内全部通过），具体覆盖项见表~\ref{tab:unit-tests}。
+\subsection{自动化鲁棒性与数值校验结果}
+\code{test\_tasks.py} 用标准库 \code{unittest} 对绘图接口边界条件和数值精度做了 8 项自动化测试，结果汇总于表~\ref{tab:unit-tests}（8/8 全部通过，耗时 0.17 s）。
 
 \begin{table}[H]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{4pt}
-\caption{自动化鲁棒性与数值正确性测试结果（\code{python -m unittest discover -v}：7/7 通过）}
+\caption{自动化鲁棒性与数值正确性测试结果（\code{python -m unittest discover -v}：8/8 通过）}
 \label{tab:unit-tests}
 \begin{tabular}{@{}llll@{}}
 \toprule
 测试目标 & 检验内容与边界条件 & 判定标准 / 容差 & 实测结果 \\
 \midrule
 2D 区域与概率绘图 & 合法输出带 \code{cm} 标签；错配网格/样本/类别数触发 \code{ValueError} & 异常精确捕获 & 2/2 通过 \\
-3D 平面方程与裁剪 & 裁剪网格全部顶点检验 $|w_2x_2+w_3x_3+w_4x_4+b|$ 及包围盒越界 & 残差 $<10^{-12}$，零越界 & 通过 \\
+3D 平面方程与裁剪 & 全部裁剪网格顶点检验 $|w_2x_2+w_3x_3+w_4x_4+b|$ 及包围盒范围 & 残差 $<10^{-12}$，零越界 & 通过 \\
+近垂直平面求解 & 构造 $w_4=0$ 与 $w_4=10^{-14}$ 模型按最大系数轴求解并渲染 & 残差 $<10^{-12}$，零越界 & 通过 \\
 3D 边界接口校验 & 合法 3D 输入正常渲染三轴单位；传入 2D 数组触发 \code{ValueError} & 异常精确捕获 & 通过 \\
-反转 \code{classes\_} 抗错 & 构造 \code{classes\_=[2,1]} 模拟模型与原模型比对 1,815 个探针色值 & 最大差 $<10^{-12}$ & 通过 \\
-\code{draw\_frame} 与回放 & 兼容 \code{(W,b)} 元组/字典、拒绝错维权重；全量 301 轮核对 CSV & 最大差 $<10^{-15}$ & 2/2 通过 \\
+反转 \code{classes\_} 抗错 & 构造 \code{classes\_=[2,1]} 模拟模型比对 1,815 个探针概率着色 & 最大差 $<10^{-12}$ & 通过 \\
+\code{draw\_frame} 与回放 & 兼容 \code{(W,b)} 元组/字典、拒绝错维权重；301 轮核对 CSV & 最大差 $<10^{-15}$ & 2/2 通过 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{受控消融验证、局限性与改进方向}
-针对第 2 节看到的随机森林右下角空白区误判现象，在 \code{run\_extensions.py} 中固定同一 105/45 划分与 5 折交叉验证，加入校准 RBF-SVM 和限深随机森林（\code{max\_depth=3}）做了四模型对比，测试限制树深或换用平滑核模型能否消除那片 \code{setosa} 外推区域。统计区域取右下角空白区（$x_3>5.0$ cm 且 $x_4<0.7$ cm，共 1,815 个探针，其中真实花朵数为 0），结果见表~\ref{tab:ablation}。
+% ============================================================
+% 04 分析与反思
+% ============================================================
+\section{分析与反思}
+
+\subsection{模型比较与无标签空白区的外推行为}
+结合 Task \#1 至 \#4 的证据，可以看到三个互补结论：其一，逻辑回归在全平面给出单调平滑的斜直线边界与概率梯度，随机森林虽在单次 45 朵验证集上靠局部轴对齐切割多对 2 朵（\#133、\#134），但 5 折交叉验证均值仅领先约 1.4 个百分点；其二，硬分类区域图把 $P=0.51$ 与 $P=0.99$ 涂成同色，结合固定 $[0,1]$ 色标、等值线与二维固定切片才能看清低置信带并消除三维遮挡；其三，离线回放说明只看终态（Epoch 300 的 91.1\%）会忽略训练中段更优的检查点（Epoch 125 到 171 的 95.6\%）。
+
+为进一步检查图~\ref{fig:task1-regions}(b) 右下角无观测样本覆盖的区域（$x_3>5.0$ cm 且 $x_4<0.7$ cm，共 1,815 个合成探针，无真实物种标签），在 \code{run\_extensions.py} 中固定同一 105/45 划分与 5 折交叉验证，加入校准 RBF-SVM 和限深随机森林（\code{max\_depth=3}）做四模型受控对比，统计各模型在该区域内预测为 \code{setosa} 的比例（表~\ref{tab:ablation}）。
 
 \begin{table}[H]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{3.8pt}
-\caption{四模型受控消融实验：分布内泛化、概率误差与右下角空白区（1,815 探针，0 真实样本）外推对比}
+\setlength{\tabcolsep}{3.5pt}
+\caption{四模型受控对比：分布内泛化与右下角无观测样本区（1,815 探针，无真实标签）外推预测比例}
 \label{tab:ablation}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
-分类器配置 & 验证准确率 & Macro-F1 & 验证 Brier & 5 折交叉验证 & 空白区判 \code{setosa} 率 & 探针 A $(5.0,1.2)$ 概率 \\
+分类器配置 & 验证准确率 & Macro-F1 & 验证 Brier & 5 折交叉验证 & 预测为 \code{setosa} 的比例 & 探针 A $(5.0,1.2)$ 概率 \\
 \midrule
 \code{LogisticRegression} ($C=1$) & 91.1\% (41/45) & 0.9107 & 0.1171 & $95.3\% \pm 4.5\%$ & \textbf{0.0\%} (0/1815) & $[0.013,\ \mathbf{0.847},\ 0.140]$ \\
 \code{SVM (RBF, calibrated)} & 91.1\% (41/45) & 0.9107 & 0.1453 & $95.3\% \pm 4.5\%$ & \textbf{0.0\%} (0/1815) & $[0.011,\ \mathbf{0.933},\ 0.055]$ \\
@@ -361,9 +332,18 @@ Epoch 0 时初始边界几乎倒置，训练和验证准确率都是 26.7\%。�
 \end{tabular}
 \end{table}
 
-把随机森林最大深度压到 3 后，5 折交叉验证保持在 $96.7\%\pm 3.0\%$，局部交界更平缓，探针 A 也从 \code{virginica} 回到更合理的 \code{versicolor}（0.526）。但右下角空白区的 \code{setosa} 误判率仍是 100.0\%（1,815/1,815）。单纯剪枝去不掉这片外推区，因为树模型在顶层就靠单轴条件 $x_4<0.7$ 把整个下半平面划给了 \code{setosa}，这是轴对齐分裂本身带来的几何行为；同一区域内逻辑回归和 RBF-SVM 的 \code{setosa} 预测率都是 0.0\%。
+在这一无观测样本覆盖的区域，两种随机森林都将全部 1,815 个探针预测为 \code{setosa}（100.0\%）。限制树深到 \code{max\_depth=3} 后，5 折交叉验证保持 $96.7\%\pm 3.0\%$，局部交界更平缓，探针 A 也从 \code{virginica} 回到 \code{versicolor}（0.526），但右下角的外推行为仍然存在。原因在于树模型在顶层就凭单轴条件 $x_4<0.7$ 把整个下半平面划给了 \code{setosa}，属于轴对齐分裂的固有几何特性；同一区域内，逻辑回归和 RBF-SVM 预测为 \code{setosa} 的比例均为 0.0\%。
 
-目前方案还有三处局限，后续可以从这几个方向继续补强。一是数据规模和维度限制：Iris 只有 150 条样本，Task \#1 验证集每错 1 朵就变动 2.22\%，5 折交叉验证标准差仍有 3.0\% 到 4.5\%，而且 Task \#2 和 \#3 去掉了萼片长度 $x_1$；后续可以用重复 10 折交叉验证比较四维全特征与二维、三维投影之间的信息损失。二是分布外拒识和概率校准不足：表~\ref{tab:ablation} 的 Brier Score 只统计了分布内 45 朵验证花，反映不了模型在空白区的高置信错判；后续可以补画可靠性曲线、算期望校准误差（ECE），并用核密度估计（KDE）把低密度空白探针灰掉。三是静态 PNG 固定了三维视角，没法连续拖动查看任意 $x_2$ 截面；由于 \code{tasks.py} 已经把绘图和拟合分开，后续可以接到 \code{ipympl} 或 Plotly 上支持鼠标旋转和滑块切片。
+\subsection{关键边界处理与排错记录}
+实现过程中遇到并重点解决了三类直接影响结果正确性的技术问题：
+\begin{enumerate}
+\item 三维平面最大系数轴求解与包围盒裁剪：若直接在规则 $(x_2, x_3)$ 网格上按 $x_4$ 求解，盒角算出的 $x_4$ 会大幅越界拉伸 Z 轴，用 \code{np.nan} 掩码裁剪又会留下锯齿；且当 $|w_4|\approx 0$（近垂直平面）时无法除以 $w_4$。最终将 \code{\_build\_clipped\_plane\_grid} 改为自动选择系数绝对值最大的轴求解，按次大系数轴解析计算盒内合法端点，既消除了越界和锯齿，也通过了 $w_4=0$ 与 $w_4=10^{-14}$ 的近垂直平面单元测试（表~\ref{tab:unit-tests}）。
+\item 多分类与二分类的 \code{model.classes\_} 列索引对齐：Task \#1 三分类的 \code{classes\_} 是 \code{[0, 1, 2]}（\code{virginica} 在第 2 列），而 Task \#2 和 \#3 剔除 \code{setosa} 后 \code{classes\_} 变为 \code{[1, 2]}（\code{virginica} 移至第 1 列）。在 \code{tasks.py} 中实现 \code{\_validate\_binary\_3d} 动态检索 \code{np.where(classes == 2)}，避免硬编码下标导致的报错或概率反转，并用反转 \code{classes\_=[2, 1]} 的单元测试与检验点 $(3.00,5.00,1.57)$ 处 $q=0.50$ 双重核验。
+\item 三维可读性排查与工程复现细节：初版 3D 图通过目视检查发现默认 $x_2$ 刻度过密、Z 轴标签紧贴色标，且默认 \code{depthshade=True} 使远处探针变暗干扰概率色标判读；随后固定主刻度步长、调大色标间距 \code{pad=0.13} 并关闭 \code{depthshade}。此外，环境配置阶段清理了 \code{pandas} 隐式依赖（改用标准库 \code{csv}），并在报告编译后逐页渲染检查消除了表格溢出。
+\end{enumerate}
+
+\subsection{局限性与改进方向}
+本实验仍有三处局限可供后续改进。一是样本量与特征子集限制：Iris 仅 150 条样本，Task \#1 验证集每错 1 朵即变化约 2.2 个百分点，5 折交叉验证标准差仍有 3.0\% 到 4.5\%，且 Task \#2 和 \#3 舍弃了萼片长度 $x_1$；后续可用重复 10 折交叉验证定量比较四维全特征与二维、三维投影的信息损失。二是分布外概率校准与拒识机制不足：表~\ref{tab:ablation} 的 Brier Score 仅衡量分布内 45 朵花的概率误差，无法约束模型在无观测样本区域的预测；后续可补画可靠性曲线、计算期望校准误差（ECE），并结合核密度估计（KDE）对低密度探针自动标灰拒识。三是静态 PNG 固定了三维观察角，无法连续查看任意 $x_2$ 切片；由于 \code{tasks.py} 已做到绘图与拟合解耦，后续可接入 \code{ipympl} 或 Plotly 支持交互旋转与滑块切片。
 
 % ============================================================
 % 批阅与成绩评定页（深圳大学实验报告标准模板）
