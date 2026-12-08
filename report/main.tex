@@ -6,6 +6,7 @@
 \usepackage[left=0.78in,right=0.78in,top=0.74in,bottom=0.74in]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,caption,tikz,fancyhdr,array,float,enumitem}
 \usetikzlibrary{calc}
+\usepackage[hidelinks,pageanchor=false]{hyperref}
 \renewcommand{\figurename}{图}
 \renewcommand{\tablename}{表}
 \captionsetup{font=small,labelfont=bf,skip=3pt}
@@ -53,6 +54,8 @@
 % 01 任务与方法
 % ============================================================
 \section{任务与方法}
+
+\noindent GitHub 仓库\quad \url{https://github.com/stellar888999-arch/szu-python-project2-visualization}\par
 
 \subsection{任务目标、数据概览与输入输出}
 本实验用 Matplotlib 展示 Iris 数据集上已拟合分类器的预测行为。具体包括四项任务：在二维花瓣平面上对比逻辑回归与随机森林的决策区域、三类后验概率及留出集准确率；在三维厘米空间画出二元逻辑回归的 $P(\mathrm{virginica})=0.5$ 线性决策平面；在同一三维空间用固定的 $[0,1]$ 色阶显示概率探针分布；补充两项扩展，分别离线回放已保存的训练状态，并结合二维切片量化萼片宽度对三维边界的影响。
