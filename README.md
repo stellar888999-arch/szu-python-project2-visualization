@@ -17,7 +17,19 @@
 
 ## 运行与复现
 
-安装 Python 3.12 后，在 Windows PowerShell 中按以下步骤创建虚拟环境并运行。若已下载并解压项目，从仓库根目录执行 `python -m venv .venv` 起的命令即可。
+### Windows x64 离线运行
+
+在已有 64 位 Python 3.12 的 Windows 电脑上，下载仓库 ZIP 并解压，在项目根目录运行以下命令。
+
+```powershell
+python run_offline.py
+```
+
+脚本在 `tmp/offline-venv/` 创建独立环境，从 `vendor/wheels/` 安装随仓库提供的依赖，运行 Task 1–4 和 8 项测试。图和指标写入 `tmp/reproduction/`。软件版本记录在 [离线依赖清单](vendor/windows-cp312.txt)，许可证随各安装包提供。
+
+### 手动运行
+
+其他平台可用对应的 Python 和 pip 从 `requirements.txt` 安装依赖。以下是 Windows PowerShell 中的手动运行方式。
 
 ```powershell
 git clone https://github.com/stellar888999-arch/szu-python-project2-visualization.git
@@ -36,11 +48,9 @@ $projectPython = '.\.venv\Scripts\python.exe'
 
 ### 核对实验输出
 
-默认命令会更新 `outputs/` 和 `evidence/`。如需保留仓库附带的结果，可输出到 `tmp/` 下再比较指标。下面的命令输出 `True` 表示两份 JSON 的数值和结构一致。跨依赖版本运行时，图像渲染和部分小数可能变化，可对照上面的实测版本与结果摘要逐项检查。
+运行离线命令后，可在项目根目录比较生成指标与仓库附带的指标。以下命令输出 `True` 时，两份 JSON 的数值和结构一致。手动运行时，如需把结果也写入 `tmp/reproduction/`，可向 `main.py` 和 `run_extensions.py` 传入 `--out tmp/reproduction/outputs`，并向 `run_extensions.py` 传入 `--evidence tmp/reproduction/evidence`。
 
 ```powershell
-& $projectPython main.py --completed --out tmp/reproduction/outputs
-& $projectPython run_extensions.py --out tmp/reproduction/outputs --evidence tmp/reproduction/evidence
 @'
 import json
 from pathlib import Path
@@ -48,7 +58,7 @@ from pathlib import Path
 recorded = json.loads(Path("evidence/metrics.json").read_text(encoding="utf-8"))
 reproduced = json.loads(Path("tmp/reproduction/evidence/metrics.json").read_text(encoding="utf-8"))
 print(recorded == reproduced)
-'@ | & $projectPython -
+'@ | python -
 ```
 
 如需按实测版本安装，可在新虚拟环境中用下面的命令代替默认安装命令。SciPy 是 scikit-learn 的传递依赖，此处一并列出实测版本。
@@ -80,6 +90,7 @@ Pop-Location
 | `run_extensions.py` | Task #4 扩展、四模型消融与指标导出脚本（生成回放图、GIF、3D 叠加切片图、5 折 CV 及 `evidence/`） |
 | `test_tasks.py` | 8 项鲁棒性与数值校验测试，使用标准库 `unittest` 作为测试框架 |
 | `requirements.txt` | Python 依赖清单 |
+| `run_offline.py`、`vendor/` | Windows x64、Python 3.12 的离线启动脚本、依赖清单和安装包 |
 | `data/` | 课程随包的 `learning_states.npz` 与 `learning_history.csv` |
 | `task-sources/` | 课程原始任务讲义 PDF（`Task-1.pdf` 至 `Task-4.pdf`） |
 | `outputs/` | 全部生成图：6 张核心图 + `ext_learning_replay.png` + `ext_learning_replay.gif` + `ext_3d_overlay_and_slices.png` |
